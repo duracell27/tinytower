@@ -184,8 +184,8 @@ function RootLayout() {
         <Stack.Screen name="city/citizen-rankings" options={{ animation: 'slide_from_right', headerShown: false }} />
       </Stack>
       <GlobalOverlay />
-      <OnboardingOverlay />
       {Platform.OS === 'android' && <AndroidTabBarGlobal />}
+      <OnboardingOverlay />
       </ClockProvider>
     </GestureHandlerRootView>
   );
