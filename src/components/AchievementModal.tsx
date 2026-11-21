@@ -36,12 +36,6 @@ const CATEGORY_IMAGES: Record<string, ReturnType<typeof require>> = {
   tokens:   require('../../assets/img/achivment/achivTokenCategory.png'),
 };
 
-const CATEGORY_ACTION_LABEL: Record<string, string> = {
-  buy:      'purchased items',
-  list:     'stocked items',
-  collect:  'coin collections',
-  elevator: 'passengers lifted',
-};
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
@@ -102,7 +96,7 @@ export default function AchievementModal() {
                       ? `${(threshold / 1_000_000).toFixed(threshold % 1_000_000 === 0 ? 0 : 1)}M`
                       : threshold >= 1_000
                       ? `${(threshold / 1_000).toFixed(threshold % 1_000 === 0 ? 0 : 1)}K`
-                      : threshold} {CATEGORY_ACTION_LABEL[grant.categoryKey] ?? 'actions'}
+                      : threshold} {t(`achievement.actionLabel.${grant.categoryKey}` as any, { defaultValue: 'actions' })}
                   </LocaleText>
                 )}
                 <LocaleText style={styles.title}>{grant.title}</LocaleText>
@@ -116,12 +110,12 @@ export default function AchievementModal() {
                   )}
                   {grant.incomeBonus > 0 && (
                     <View style={styles.rewardRow}>
-                      <LocaleText style={styles.rewardText}>+{grant.incomeBonus}% до монет</LocaleText>
+                      <LocaleText style={styles.rewardText}>{t('achievement.coinsBonus', { percent: grant.incomeBonus })}</LocaleText>
                     </View>
                   )}
                   {grant.xpBonus > 0 && (
                     <View style={styles.rewardRow}>
-                      <LocaleText style={styles.rewardText}>+{grant.xpBonus}% до досвіду</LocaleText>
+                      <LocaleText style={styles.rewardText}>{t('achievement.xpBonus', { percent: grant.xpBonus })}</LocaleText>
                     </View>
                   )}
                 </View>

@@ -23,9 +23,13 @@ All notable changes to Vibe Tower are documented here.
 
 ### Added
 - i18n keys `game.registerBannerPrefix` / `game.registerBannerSuffix` (EN + UK) — banner now translatable with gem icon embedded between parts
+- i18n `achievement.actionLabel.*` keys (EN + UK) for all 6 achievement categories — popup now shows e.g. "20 floors built" / "20 поверхів збудовано" instead of "20 actions"
 
 ### Fixed
 - Payments: track `gemsPurchased` in `dailyTasksProgress` on gem purchase so daily task progress is counted correctly
+- Achievements: Tower Construction progress was 1 less than the actual floor count — lobby (floor 1) was not counted in `currentOpenedFloors`; fixed with `+1` in sync.service.ts
+  > Note: existing players with a saved `floors` progress row keep their current value (off by 1) until they open the next floor. A one-time DB fix: `UPDATE "PlayerCategoryProgress" SET progress = progress + 1 WHERE "categoryKey" = 'floors'`
+- AchievementModal: bonus reward text (+% coins / +% XP) was hardcoded Ukrainian — now uses `achievement.coinsBonus` / `achievement.xpBonus` i18n keys
 
 ---
 

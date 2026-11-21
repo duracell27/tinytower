@@ -293,8 +293,9 @@ export class SyncService {
       gameState.coinBoostPercent,
       gameState.coinBoostExpiresAt,
     );
-    const currentOpenedFloors = gameConfig.floors.length + Object.keys(gameState.openedFloorTypes ?? {}).length;
-    const floorsOpenedCount = currentOpenedFloors - (gameConfig.floors.length + Object.keys(gameStateBefore.openedFloorTypes ?? {}).length);
+    // +1 for the lobby (floor 1) which is always present but not in gameConfig.floors or openedFloorTypes
+    const currentOpenedFloors = 1 + gameConfig.floors.length + Object.keys(gameState.openedFloorTypes ?? {}).length;
+    const floorsOpenedCount = currentOpenedFloors - (1 + gameConfig.floors.length + Object.keys(gameStateBefore.openedFloorTypes ?? {}).length);
 
     let ackCursor = lastAckCursor;
     let allNewGrants: NewAchievementGrant[] = [];

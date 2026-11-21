@@ -235,6 +235,14 @@
     "rewardLabel": "Reward:",
     "coinsBonus": "+{{percent}}% coins",
     "xpBonus": "+{{percent}}% XP",
+    "actionLabel": {
+      "buy": "items purchased",
+      "list": "items stocked",
+      "collect": "coin collections",
+      "elevator": "passengers lifted",
+      "floors": "floors built",
+      "tokens": "tokens collected"
+    },
     "categoryDesc": {
       "buy": "Buy goods for your floors to restock production",
       "list": "Put delivered goods on shelves to start selling",
