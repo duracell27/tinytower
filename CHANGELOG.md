@@ -22,6 +22,7 @@ All notable changes to Vibe Tower are documented here.
 ## [Unreleased]
 
 ### Added
+- Lobby: lifter card appears when lobby is empty — one tap fills + delivers all guests 5 rounds in a row for `(fillCost + 1) × 5` gems; shows aggregated DeliverAll summary modal at the end
 - i18n keys `game.registerBannerPrefix` / `game.registerBannerSuffix` (EN + UK) — banner now translatable with gem icon embedded between parts
 - i18n `achievement.actionLabel.*` keys (EN + UK) for all 6 achievement categories — popup now shows e.g. "20 floors built" / "20 поверхів збудовано" instead of "20 actions"
 - Lobby: 10% chance for guest `targetFloor=1` (hotel) when floors have empty worker slots and hotel has room — prevents worker drought at high floor counts where natural 1/N chance becomes too rare
