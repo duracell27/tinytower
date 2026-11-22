@@ -120,6 +120,17 @@ export function generateRandomVisitorRole(
       ? 2 + Math.floor(Math.random() * (totalFloors - 1))
       : 1 + Math.floor(Math.random() * totalFloors);
 
+  // When floors have empty worker slots and hotel has room, boost floor-1 chance to 25%
+  // so players aren't stuck waiting for workers at high floor counts (1/N becomes too rare).
+  const floorsNeedingWorkers = !hotelFull
+    ? state.floors.filter(f => state.workers.filter(w => w.assignedFloorId === f.id).length < f.productions.length).length
+    : 0;
+  const randomFloorForGuest = (): number => {
+    if (hotelFull && totalFloors > 1) return 2 + Math.floor(Math.random() * (totalFloors - 1));
+    if (floorsNeedingWorkers > 0 && Math.random() < 0.25) return 1;
+    return 1 + Math.floor(Math.random() * totalFloors);
+  };
+
   const toolsTotal = (t: GameState['tools']) =>
     (t.briks ?? 0) + (t.glass ?? 0) + (t.nails ?? 0) + (t.screw ?? 0) + (t.wood ?? 0) + (t.cement ?? 0);
   const warehouseFull = toolsTotal(state.tools) >= warehouseCapacity(state.warehouseLevel ?? 0);
@@ -173,7 +184,7 @@ export function generateRandomVisitorRole(
       targetFloor = sellingFloors[Math.floor(Math.random() * sellingFloors.length)].id;
     }
   } else {
-    targetFloor = randomFloor();
+    targetFloor = randomFloorForGuest();
   }
 
   return { role, targetFloor, isVip };
