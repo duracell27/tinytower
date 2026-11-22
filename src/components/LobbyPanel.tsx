@@ -404,6 +404,7 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
   const [infoVisible, setInfoVisible] = useState(false);
   const [inlineReward, setInlineReward] = useState<InlineRewardPayload | null>(null);
   const [showBuyGemsConfirm, setShowBuyGemsConfirm] = useState(false);
+  const [lifterStreak, setLifterStreak] = useState(0);
   const liftSimplifiedRewards = useSettingsStore((s) => s.liftSimplifiedRewards);
   const liftSimplifiedRewardsRef = useRef(liftSimplifiedRewards);
   useEffect(() => { liftSimplifiedRewardsRef.current = liftSimplifiedRewards; }, [liftSimplifiedRewards]);
@@ -516,6 +517,7 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
       setHotelFullPopup(false);
       setInlineReward(null);
       setShowBuyGemsConfirm(false);
+      setLifterStreak(0);
       clearBuilderToolDrop();
       clearBuilderWarehouseFull();
       clearPendingDeliverAll();
@@ -1103,45 +1105,56 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                 </View>
 
                 {/* Lifter card — appears when lobby is empty */}
-                {!activeVisitor && !onboardingHint && (
-                  <View style={[styles.lifterCard, { backgroundColor: theme.surfaceCard }]}>
-                    <View style={styles.lifterTopRow}>
-                      <Image
-                        source={require('../../assets/img/lift/visitor.png')}
-                        style={styles.lifterAvatar}
-                        contentFit="contain"
-                      />
-                      <LocaleText style={[styles.lifterTitle, { color: theme.text }]}>{t('lifter.greeting')}</LocaleText>
-                    </View>
-                    <Pressable
-                      onPress={() => {
-                        const cost = (getFillLobbyCost(dailyFillLobbyUses) + 1) * 5;
-                        if (gems < cost) {
-                          showInsufficientResources({ currency: 'gems', need: cost, have: gems });
-                          return;
-                        }
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                        suppressNewWorkerPopup.current = true;
-                        fillAndDeliverX5();
-                        suppressNewWorkerPopup.current = false;
-                      }}
-                      style={({ pressed }) => [
-                        styles.lifterButton,
-                        pressed && { opacity: 0.85, transform: [{ translateY: 1 }] },
-                      ]}
-                    >
-                      <LinearGradient
-                        colors={['#A05CC8', '#7B3FA8']}
-                        style={styles.lifterButtonGradient}
+                {!activeVisitor && !onboardingHint && (() => {
+                  const isX15 = lifterStreak >= 3;
+                  const roundCount = isX15 ? 15 : 5;
+                  const cost = (getFillLobbyCost(dailyFillLobbyUses) + 1) * roundCount;
+                  const btnColors: [string, string] = isX15
+                    ? ['#F6C642', '#E5A41C']
+                    : ['#A05CC8', '#7B3FA8'];
+                  const btnShadow = isX15 ? '#B8880F' : '#5C2888';
+                  return (
+                    <View style={[styles.lifterCard, { backgroundColor: theme.surfaceCard }]}>
+                      <View style={styles.lifterTopRow}>
+                        <Image
+                          source={require('../../assets/img/lift/visitor.png')}
+                          style={styles.lifterAvatar}
+                          contentFit="contain"
+                        />
+                        <LocaleText style={[styles.lifterTitle, { color: theme.text }]}>
+                          {t(isX15 ? 'lifter.greetingX15' : 'lifter.greeting')}
+                        </LocaleText>
+                      </View>
+                      <Pressable
+                        onPress={() => {
+                          if (gems < cost) {
+                            showInsufficientResources({ currency: 'gems', need: cost, have: gems });
+                            return;
+                          }
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                          suppressNewWorkerPopup.current = true;
+                          fillAndDeliverX5(roundCount);
+                          suppressNewWorkerPopup.current = false;
+                          setLifterStreak((s) => s + 1);
+                        }}
+                        style={({ pressed }) => [
+                          styles.lifterButton,
+                          pressed && { opacity: 0.85, transform: [{ translateY: 1 }] },
+                        ]}
                       >
-                        <LocaleText style={styles.lifterButtonText}>{t('lifter.buttonLabel')}</LocaleText>
-                        <GemIcon size={14} />
-                        <LocaleText style={styles.lifterButtonGemCount}>{(getFillLobbyCost(dailyFillLobbyUses) + 1) * 5}</LocaleText>
-                      </LinearGradient>
-                      {!isDark && <View style={styles.lifterButtonShadow} />}
-                    </Pressable>
-                  </View>
-                )}
+                        <LinearGradient
+                          colors={btnColors}
+                          style={styles.lifterButtonGradient}
+                        >
+                          <LocaleText style={styles.lifterButtonText}>{t('lifter.buttonLabel', { count: roundCount })}</LocaleText>
+                          <GemIcon size={14} />
+                          <LocaleText style={styles.lifterButtonGemCount}>{cost}</LocaleText>
+                        </LinearGradient>
+                        {!isDark && <View style={[styles.lifterButtonShadow, { backgroundColor: btnShadow }]} />}
+                      </Pressable>
+                    </View>
+                  );
+                })()}
 
                 {/* Deliver all button */}
                 {lobbyVisitors.length > 0 && !onboardingHint && (

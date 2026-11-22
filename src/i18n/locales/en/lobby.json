@@ -34,7 +34,8 @@
   },
   "lifter": {
     "greeting": "Hi! I can deliver guests 5 times",
-    "buttonLabel": "Deliver × 5 for"
+    "greetingX15": "Special offer! Deliver guests 15 times",
+    "buttonLabel": "Deliver × {{count}} for"
   },
   "actions": {
     "raiseToFloor": "Ride to floor {{floor}}",

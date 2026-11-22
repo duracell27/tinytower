@@ -233,7 +233,7 @@ interface GameActions {
   listAll: () => void;
   buyAll: () => void;
   fillLobby: () => void;
-  fillAndDeliverX5: () => void;
+  fillAndDeliverX5: (roundCount?: number) => void;
   fillLobbyOnboarding: () => void;
   upgradeElevator: () => void;
   upgradeLobby: () => void;
@@ -1183,12 +1183,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
   },
 
-  fillAndDeliverX5: () => {
+  fillAndDeliverX5: (roundCount = 5) => {
     const state = get();
     if (state.lobbyVisitors.length > 0) return;
 
     const now = clock.now();
-    const cost = (getFillLobbyCost(state.dailyFillLobbyUses) + 1) * 5;
+    const cost = (getFillLobbyCost(state.dailyFillLobbyUses) + 1) * roundCount;
     if (state.gems < cost) {
       state.showInsufficientResources({ currency: 'gems', need: cost, have: state.gems });
       return;
@@ -1212,7 +1212,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // All visitors across all rounds for the summary
     const allVisitorsForSummary: Visitor[] = [];
 
-    for (let roundIdx = 0; roundIdx < 5; roundIdx++) {
+    for (let roundIdx = 0; roundIdx < roundCount; roundIdx++) {
       const visitors = Array.from({ length: effectiveCapacity }, () => {
         const { role, targetFloor, isVip } = generateRandomVisitorRole({ ...state, dailyGemsCollected: simDailyGemsCollected }, gameConfig, now, state.playerLevel, extraGemExchangeLimit);
         const { hairColor, female } = generateVisitorAppearance();
