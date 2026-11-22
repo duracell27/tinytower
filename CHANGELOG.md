@@ -24,7 +24,7 @@ All notable changes to Vibe Tower are documented here.
 ### Added
 - i18n keys `game.registerBannerPrefix` / `game.registerBannerSuffix` (EN + UK) — banner now translatable with gem icon embedded between parts
 - i18n `achievement.actionLabel.*` keys (EN + UK) for all 6 achievement categories — popup now shows e.g. "20 floors built" / "20 поверхів збудовано" instead of "20 actions"
-- Lobby: 25% chance for guest `targetFloor=1` (hotel) when floors have empty worker slots and hotel has room — prevents worker drought at high floor counts where natural 1/N chance becomes too rare
+- Lobby: 10% chance for guest `targetFloor=1` (hotel) when floors have empty worker slots and hotel has room — prevents worker drought at high floor counts where natural 1/N chance becomes too rare
 
 ### Fixed
 - Payments: track `gemsPurchased` in `dailyTasksProgress` on gem purchase so daily task progress is counted correctly

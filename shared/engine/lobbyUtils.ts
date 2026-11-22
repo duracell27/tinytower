@@ -127,7 +127,7 @@ export function generateRandomVisitorRole(
     : 0;
   const randomFloorForGuest = (): number => {
     if (hotelFull && totalFloors > 1) return 2 + Math.floor(Math.random() * (totalFloors - 1));
-    if (floorsNeedingWorkers > 0 && Math.random() < 0.25) return 1;
+    if (floorsNeedingWorkers > 0 && Math.random() < 0.10) return 1;
     return 1 + Math.floor(Math.random() * totalFloors);
   };
 
