@@ -443,6 +443,7 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
   const onboardingHint = onboardingStep === 'deliver_visitor';
 
   const fillLobby = useGameStore((s) => s.fillLobby);
+  const fillAndDeliverX5 = useGameStore((s) => s.fillAndDeliverX5);
   const liftVisitor = useGameStore((s) => s.liftVisitor);
   const collectTip = useGameStore((s) => s.collectTip);
   const deliverAll = useGameStore((s) => s.deliverAll);
@@ -1100,6 +1101,47 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                     </View>
                   )}
                 </View>
+
+                {/* Lifter card — appears when lobby is empty */}
+                {!activeVisitor && !onboardingHint && (
+                  <View style={[styles.lifterCard, { backgroundColor: theme.surfaceCard }]}>
+                    <View style={styles.lifterTopRow}>
+                      <Image
+                        source={require('../../assets/img/lift/visitor.png')}
+                        style={styles.lifterAvatar}
+                        contentFit="contain"
+                      />
+                      <LocaleText style={[styles.lifterTitle, { color: theme.text }]}>{t('lifter.greeting')}</LocaleText>
+                    </View>
+                    <Pressable
+                      onPress={() => {
+                        const cost = (getFillLobbyCost(dailyFillLobbyUses) + 1) * 5;
+                        if (gems < cost) {
+                          showInsufficientResources({ currency: 'gems', need: cost, have: gems });
+                          return;
+                        }
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                        suppressNewWorkerPopup.current = true;
+                        fillAndDeliverX5();
+                        suppressNewWorkerPopup.current = false;
+                      }}
+                      style={({ pressed }) => [
+                        styles.lifterButton,
+                        pressed && { opacity: 0.85, transform: [{ translateY: 1 }] },
+                      ]}
+                    >
+                      <LinearGradient
+                        colors={['#A05CC8', '#7B3FA8']}
+                        style={styles.lifterButtonGradient}
+                      >
+                        <LocaleText style={styles.lifterButtonText}>{t('lifter.buttonLabel')}</LocaleText>
+                        <GemIcon size={14} />
+                        <LocaleText style={styles.lifterButtonGemCount}>{(getFillLobbyCost(dailyFillLobbyUses) + 1) * 5}</LocaleText>
+                      </LinearGradient>
+                      {!isDark && <View style={styles.lifterButtonShadow} />}
+                    </Pressable>
+                  </View>
+                )}
 
                 {/* Deliver all button */}
                 {lobbyVisitors.length > 0 && !onboardingHint && (
@@ -2168,6 +2210,72 @@ const styles = StyleSheet.create({
     fontFamily: 'Fredoka_700Bold',
     fontSize: 14,
     color: '#2592AB',
+  },
+
+  /* Lifter card */
+  lifterCard: {
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    gap: 12,
+    shadowColor: 'rgba(40,60,90,1)',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.13,
+    shadowRadius: 6,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: 'rgba(40,60,90,0.06)',
+  },
+  lifterTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  lifterAvatar: {
+    width: 40,
+    height: 40,
+  },
+  lifterTitle: {
+    fontFamily: 'Fredoka_600SemiBold',
+    fontSize: 15,
+    flex: 1,
+  },
+  lifterButton: {
+    borderRadius: 13,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  lifterButtonGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: 13,
+    zIndex: 1,
+  },
+  lifterButtonText: {
+    fontFamily: 'Fredoka_700Bold',
+    fontSize: 14.5,
+    color: '#fff',
+    textShadowColor: 'rgba(0,0,0,0.15)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
+  },
+  lifterButtonGemCount: {
+    fontFamily: 'Fredoka_700Bold',
+    fontSize: 14.5,
+    color: '#fff',
+  },
+  lifterButtonShadow: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    backgroundColor: '#5C2888',
+    borderBottomLeftRadius: 13,
+    borderBottomRightRadius: 13,
   },
 
   /* Daily Tips */

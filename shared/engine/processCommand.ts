@@ -86,6 +86,7 @@ export function processCommand(
     case 'fill_lobby':
     case 'evict_low_level_workers':
     case 'buy_daily_gems':
+    case 'fill_and_deliver_5x':
       return processLobbyCommand(state, command, config, playerLevel, {
         tipPercent: (bonuses.tipPercent ?? 0) + (bonuses.coinPercent ?? 0),
         extraLobbyCapacity: bonuses.extraLobbyCapacity,

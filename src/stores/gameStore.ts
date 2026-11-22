@@ -233,6 +233,7 @@ interface GameActions {
   listAll: () => void;
   buyAll: () => void;
   fillLobby: () => void;
+  fillAndDeliverX5: () => void;
   fillLobbyOnboarding: () => void;
   upgradeElevator: () => void;
   upgradeLobby: () => void;
@@ -1180,6 +1181,139 @@ export const useGameStore = create<GameStore>((set, get) => ({
       timestamp: now,
       visitors,
     });
+  },
+
+  fillAndDeliverX5: () => {
+    const state = get();
+    if (state.lobbyVisitors.length > 0) return;
+
+    const now = clock.now();
+    const cost = (getFillLobbyCost(state.dailyFillLobbyUses) + 1) * 5;
+    if (state.gems < cost) {
+      state.showInsufficientResources({ currency: 'gems', need: cost, have: state.gems });
+      return;
+    }
+
+    const TOOLS: ToolKey[] = ['briks', 'glass', 'nails', 'screw', 'wood', 'cement'];
+    const floorTypeKeys = Object.keys(gameConfig.floorTypes);
+    const vehicleBonuses = computeVehicleBonuses(state.vehicles);
+    const effectiveCapacity = state.lobbyCapacity + vehicleBonuses.extraLobbyCapacity;
+    const extraGemExchangeLimit = vehicleBonuses.extraGemExchangeLimit + state.cityElevatorDiamondBonus;
+    const effectiveHotelCap = state.hotelCapacity + state.cityHotelBonus;
+
+    // Track occupancy + gem collection across rounds to generate correct per-round data
+    let hotelOccupied = state.workers.filter((w) => w.assignedFloorId === null).length;
+    const gemLimit = gameConfig.lobbyConfig.dailyGemLimitBase + state.playerLevel + extraGemExchangeLimit;
+    let simDailyGemsCollected = state.dailyGemsCollected;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rounds: any[] = [];
+
+    // All visitors across all rounds for the summary
+    const allVisitorsForSummary: Visitor[] = [];
+
+    for (let roundIdx = 0; roundIdx < 5; roundIdx++) {
+      const visitors = Array.from({ length: effectiveCapacity }, () => {
+        const { role, targetFloor, isVip } = generateRandomVisitorRole({ ...state, dailyGemsCollected: simDailyGemsCollected }, gameConfig, now, state.playerLevel, extraGemExchangeLimit);
+        const { hairColor, female } = generateVisitorAppearance();
+        const pendingFloorType = (role === 'guest' && targetFloor === 1)
+          ? floorTypeKeys[Math.floor(Math.random() * floorTypeKeys.length)]
+          : undefined;
+        return { visitorId: uuid(), role, targetFloor, isVip, hairColor, female, pendingFloorType };
+      });
+
+      const resolvedVisitors = visitors.map((v) => ({
+        role: v.role as string,
+        isVip: v.isVip,
+        targetFloor: v.targetFloor!,
+        pendingFloorType: v.pendingFloorType,
+        hairColor: v.hairColor,
+        female: v.female,
+      }));
+
+      // Builder tools
+      const builderTools: ToolKey[] = [];
+      for (const resolved of resolvedVisitors) {
+        if (resolved.role === 'builder') {
+          const count = (resolved.isVip ?? false) ? 2 : 1;
+          for (let i = 0; i < count; i++) {
+            builderTools.push(TOOLS[Math.floor(Math.random() * TOOLS.length)]);
+          }
+        }
+      }
+
+      // Pre-generate workers, tracking hotel occupancy across rounds
+      const preGeneratedWorkers: ReturnType<typeof generateRandomWorkers>[0][] = [];
+      const vipGuestWorkerBatches: ReturnType<typeof generateRandomWorkers>[0][][] = [];
+
+      for (const resolved of resolvedVisitors) {
+        const isGuestAtFloor1 = resolved.role === 'guest' && resolved.targetFloor === 1;
+        if (!isGuestAtFloor1) continue;
+
+        const pendingFloorType = resolved.pendingFloorType;
+        let maxBizIdx: number | undefined;
+        if (pendingFloorType && gameConfig.floorTypes[pendingFloorType]) {
+          const builtCount = getBuiltFloorCountForType(pendingFloorType, state.floors, state.openedFloorTypes ?? {}, gameConfig);
+          maxBizIdx = Math.min(builtCount + WORKER_LOOKAHEAD - 1, gameConfig.floorTypes[pendingFloorType].businesses.length - 1);
+        }
+
+        if (resolved.isVip ?? false) {
+          const spotsLeft = effectiveHotelCap - hotelOccupied;
+          const batch: ReturnType<typeof generateRandomWorkers>[0][] = [];
+          for (let i = 0; i < spotsLeft; i++) {
+            const randomFloorType = floorTypeKeys[Math.floor(Math.random() * floorTypeKeys.length)];
+            const ftCfg = gameConfig.floorTypes[randomFloorType];
+            const builtCnt = getBuiltFloorCountForType(randomFloorType, state.floors, state.openedFloorTypes ?? {}, gameConfig);
+            const randomMaxBizIdx = Math.min(builtCnt + WORKER_LOOKAHEAD - 1, ftCfg.businesses.length - 1);
+            batch.push(generateRandomWorkers(1, gameConfig, undefined, randomFloorType, randomMaxBizIdx)[0]);
+            hotelOccupied++;
+          }
+          vipGuestWorkerBatches.push(batch);
+        } else if (hotelOccupied < effectiveHotelCap) {
+          preGeneratedWorkers.push(generateRandomWorkers(1, gameConfig, undefined, pendingFloorType, maxBizIdx)[0]);
+          hotelOccupied++;
+        }
+      }
+
+      // Track gem collection for next round's role generation
+      for (const resolved of resolvedVisitors) {
+        if (resolved.role === 'businessman' && simDailyGemsCollected < gemLimit) {
+          simDailyGemsCollected++;
+        }
+      }
+
+      rounds.push({ visitors, resolvedVisitors, builderTools, preGeneratedWorkers, vipGuestWorkerBatches });
+
+      for (const v of visitors) {
+        allVisitorsForSummary.push({
+          id: v.visitorId,
+          role: v.role as any,
+          targetFloor: v.targetFloor,
+          isVip: v.isVip,
+          female: v.female,
+          hairColor: v.hairColor,
+          pendingFloorType: v.pendingFloorType,
+        });
+      }
+    }
+
+    executeCommand(get, set, {
+      id: uuid(),
+      type: 'fill_and_deliver_5x',
+      timestamp: now,
+      rounds,
+    });
+
+    const summary = computeDeliverAllSummary(
+      allVisitorsForSummary,
+      state.elevatorLevel,
+      state.dailyGemsCollected,
+      state.playerLevel,
+      state.workers.filter((w) => w.assignedFloorId === null).length,
+      effectiveHotelCap,
+      extraGemExchangeLimit,
+    );
+    set({ pendingDeliverAll: summary });
   },
 
   fillLobbyOnboarding: () => {

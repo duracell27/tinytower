@@ -32,6 +32,10 @@
     "title": "Lobby is empty",
     "subtitle": "New visitors will arrive soon"
   },
+  "lifter": {
+    "greeting": "Hi! I can deliver guests 5 times",
+    "buttonLabel": "Deliver × 5 for"
+  },
   "actions": {
     "raiseToFloor": "Ride to floor {{floor}}",
     "checkIntoHotel": "Check into hotel",

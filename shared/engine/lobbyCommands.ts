@@ -18,7 +18,7 @@ import type { VisitorRole } from '../types';
 type LobbyCommand = Extract<Command, { type:
   'spawn_visitor' | 'lift_visitor' | 'collect_tip' |
   'deliver_all' | 'upgrade_elevator' | 'upgrade_lobby' | 'claim_daily_reward' | 'expand_hotel' | 'fill_lobby' |
-  'evict_low_level_workers' | 'buy_daily_gems'
+  'evict_low_level_workers' | 'buy_daily_gems' | 'fill_and_deliver_5x'
 }>;
 
 export function processLobbyCommand(
@@ -60,6 +60,8 @@ export function processLobbyCommand(
       return handleEvictLowLevelWorkers(state, command.timestamp);
     case 'buy_daily_gems':
       return handleBuyDailyGems(state, config, playerLevel, command.timestamp, bonuses.extraGemExchangeLimit ?? 0);
+    case 'fill_and_deliver_5x':
+      return handleFillAndDeliver5x(state, command, config, playerLevel, bonuses.extraLobbyCapacity ?? 0, bonuses);
   }
 }
 
@@ -657,5 +659,132 @@ function handleFillLobby(
       dailyFillLobbyUses: state.dailyFillLobbyUses + 1,
       nextVisitorAt: 0,
     },
+  };
+}
+
+function handleFillAndDeliver5x(
+  state: GameState,
+  command: Extract<Command, { type: 'fill_and_deliver_5x' }>,
+  config: GameConfig,
+  playerLevel: number,
+  extraLobbyCapacity = 0,
+  bonuses: { tipPercent?: number; extraGemExchangeLimit?: number; extraHotelCapacity?: number; xpPerVisitor?: number; xpPercent?: number } = {},
+): ProcessResult {
+  if (state.lobbyVisitors.length > 0) {
+    return { success: false, state, error: 'Lobby is not empty' };
+  }
+  const cost = (getFillLobbyCost(state.dailyFillLobbyUses) + 1) * 5;
+  if (state.gems < cost) {
+    return { success: false, state, error: 'Not enough gems' };
+  }
+
+  const effectiveCapacity = state.lobbyCapacity + extraLobbyCapacity;
+  const initialBalance = state.balance;
+  let newState: GameState = {
+    ...state,
+    gems: state.gems - cost,
+    dailyFillLobbyUses: state.dailyFillLobbyUses + 5,
+  };
+  let totalPassengersDelivered = 0;
+
+  for (const round of command.rounds) {
+    // — Fill —
+    const slots = effectiveCapacity - newState.lobbyVisitors.length;
+    const roundVisitors: Visitor[] = round.visitors.slice(0, slots).map((v) => ({
+      id: v.visitorId,
+      role: v.role,
+      targetFloor: v.targetFloor,
+      hairColor: v.hairColor,
+      female: v.female,
+      isVip: v.isVip,
+      pendingFloorType: v.pendingFloorType,
+    }));
+    newState = { ...newState, lobbyVisitors: roundVisitors, nextVisitorAt: 0 };
+
+    // — Deliver —
+    const passengersThisRound = newState.lobbyVisitors.length;
+    const resolvedList = round.resolvedVisitors ?? newState.lobbyVisitors.map((v) => ({
+      role: v.role ?? 'guest' as VisitorRole,
+      isVip: v.isVip ?? false,
+      targetFloor: v.targetFloor ?? 1,
+      pendingFloorType: v.pendingFloorType,
+      female: v.female,
+    }));
+    const vipsThisRound = resolvedList.filter((v) => v.isVip ?? false).length;
+    const builderTools = round.builderTools ?? [];
+    const preGeneratedWorkers = round.preGeneratedWorkers ?? [];
+    const vipGuestWorkerBatches = round.vipGuestWorkerBatches ?? [];
+
+    let builderIdx = 0;
+    let workerIdx = 0;
+    let vipGuestIdx = 0;
+
+    for (let i = 0; i < newState.lobbyVisitors.length; i++) {
+      const resolved = resolvedList[i] ?? { role: 'guest' as VisitorRole, targetFloor: 1, isVip: false };
+      const role = resolved.role;
+      const isBuilder = role === 'builder';
+      const isVipBuilder = isBuilder && (resolved.isVip ?? false);
+      const toolCount = isVipBuilder ? 2 : isBuilder ? 1 : 0;
+      const toolBatch = toolCount > 0 ? builderTools.slice(builderIdx, builderIdx + toolCount) : undefined;
+      builderIdx += toolCount;
+
+      const isGuestAtFloor1 = role === 'guest' && resolved.targetFloor === 1;
+      let preWorkerBatch: typeof preGeneratedWorkers | undefined;
+      if (isGuestAtFloor1 && (resolved.isVip ?? false)) {
+        preWorkerBatch = vipGuestWorkerBatches[vipGuestIdx++] ?? [];
+      } else if (isGuestAtFloor1) {
+        const w = preGeneratedWorkers[workerIdx++];
+        preWorkerBatch = w ? [w] : undefined;
+      }
+
+      const visitorForEffect: Visitor = {
+        ...newState.lobbyVisitors[i],
+        role: resolved.role,
+        isVip: resolved.isVip,
+        targetFloor: resolved.targetFloor,
+        pendingFloorType: resolved.pendingFloorType,
+        female: resolved.female ?? newState.lobbyVisitors[i].female,
+      };
+      newState = applyVisitorEffect(newState, visitorForEffect, config, playerLevel, command.timestamp, preWorkerBatch, toolBatch, bonuses);
+    }
+
+    if (command.timestamp < state.lastDailyReset) {
+      newState = { ...newState, dailyGemsCollected: state.dailyGemsCollected };
+    }
+
+    const nextVisitorAt = newState.nextVisitorAt === 0
+      ? command.timestamp + config.lobbyConfig.visitorSpawnInterval
+      : newState.nextVisitorAt;
+
+    newState = {
+      ...newState,
+      lobbyVisitors: [],
+      elevatorFloor: 0,
+      nextVisitorAt,
+      stats: { ...newState.stats, totalPassengersLifted: newState.stats.totalPassengersLifted + passengersThisRound },
+      tutorialProgress: {
+        ...newState.tutorialProgress,
+        visitorsLifted: (newState.tutorialProgress.visitorsLifted ?? 0) + passengersThisRound,
+      },
+      dailyTasks: command.timestamp >= state.lastDailyReset ? {
+        ...newState.dailyTasks,
+        progress: {
+          ...newState.dailyTasks.progress,
+          visitorsLifted: newState.dailyTasks.progress.visitorsLifted + passengersThisRound,
+          vipsLifted: newState.dailyTasks.progress.vipsLifted + vipsThisRound,
+        },
+      } : newState.dailyTasks,
+    };
+
+    totalPassengersDelivered += passengersThisRound;
+  }
+
+  const coinDelta = newState.balance - initialBalance;
+  const xpPerVisitor = bonuses.xpPerVisitor ?? 0;
+  const xpPercent = bonuses.xpPercent ?? 0;
+  return {
+    success: true,
+    state: newState,
+    xpGained: coinDelta + Math.floor(xpPerVisitor * (1 + xpPercent / 100)) * totalPassengersDelivered,
   };
 }

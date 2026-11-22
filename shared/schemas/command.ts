@@ -159,6 +159,29 @@ export const FillLobbyCommandSchema = TimestampedBaseSchema.extend({
   })),
 });
 
+const FillAndDeliver5xVisitorSchema = z.object({
+  visitorId: z.string(),
+  role: VisitorRoleSchema.optional(),
+  isVip: z.boolean().optional(),
+  targetFloor: z.number().int().positive().optional(),
+  hairColor: z.string().optional(),
+  female: z.boolean().optional(),
+  pendingFloorType: z.string().optional(),
+});
+
+const FillAndDeliver5xRoundSchema = z.object({
+  visitors: z.array(FillAndDeliver5xVisitorSchema),
+  resolvedVisitors: z.array(ResolvedVisitorSchema).optional(),
+  builderTools: z.array(ToolKeySchema).optional(),
+  preGeneratedWorkers: z.array(WorkerDataSchema).optional(),
+  vipGuestWorkerBatches: z.array(z.array(WorkerDataSchema)).optional(),
+});
+
+export const FillAndDeliver5xCommandSchema = TimestampedBaseSchema.extend({
+  type: z.literal('fill_and_deliver_5x'),
+  rounds: z.array(FillAndDeliver5xRoundSchema),
+});
+
 export const BuyFloorCommandSchema = TimestampedBaseSchema.extend({
   type: z.literal('buy_floor'),
   floorId: z.number().int(),
@@ -304,6 +327,7 @@ export const CommandSchema = z.discriminatedUnion('type', [
   ClaimDailyRewardCommandSchema,
   ExpandHotelCommandSchema,
   FillLobbyCommandSchema,
+  FillAndDeliver5xCommandSchema,
   BuyFloorCommandSchema,
   SelectFloorTypeCommandSchema,
   OpenFloorCommandSchema,
