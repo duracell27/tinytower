@@ -1075,13 +1075,13 @@ export default function GameScreen() {
               onPress={() => { useAuthStore.getState().requestConvertModal(); router.navigate('/(tabs)/profile'); }}
               style={({ pressed }) => [styles.registerBanner, pressed && { opacity: 0.82 }]}
             >
-              <LocaleText style={styles.registerBannerText}>Save Progress — get </LocaleText>
+              <LocaleText style={styles.registerBannerText}>{t('game.registerBannerPrefix')}</LocaleText>
               <Image
                 source={require('../../assets/img/diamond.png')}
                 style={styles.registerBannerGem}
                 resizeMode="contain"
               />
-              <LocaleText style={styles.registerBannerText}> 5 free gems!</LocaleText>
+              <LocaleText style={styles.registerBannerText}>{t('game.registerBannerSuffix')}</LocaleText>
             </Pressable>
           )}
         </View>

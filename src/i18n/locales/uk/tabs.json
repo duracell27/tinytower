@@ -884,6 +884,8 @@
   "game": {
     "buyFloor": "Купити поверх {{number}}",
     "registerBanner": "Збережіть прогрес — створіть безкоштовний акаунт",
+    "registerBannerPrefix": "Зберегти прогрес — отримай ",
+    "registerBannerSuffix": " 5 алмазів безкоштовно!",
     "showAll": "Показати всі {{count}}",
     "showLess": "Сховати"
   },

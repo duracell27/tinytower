@@ -86,10 +86,24 @@ export class PaymentsService {
         },
       });
 
+      let updatedDailyProgress: Record<string, number> | undefined;
+      if (gems > 0) {
+        const currentState = await tx.playerState.findUnique({
+          where: { playerId },
+          select: { dailyTasksProgress: true },
+        });
+        const currentProgress = (currentState?.dailyTasksProgress as Record<string, number>) ?? {};
+        updatedDailyProgress = {
+          ...currentProgress,
+          gemsPurchased: (currentProgress.gemsPurchased ?? 0) + gems,
+        };
+      }
+
       await tx.playerState.update({
         where: { playerId },
         data: {
           ...(gems > 0 ? { gems: { increment: gems } } : {}),
+          ...(updatedDailyProgress ? { dailyTasksProgress: updatedDailyProgress } : {}),
           ...(tools.briks  ? { briks:  { increment: tools.briks  } } : {}),
           ...(tools.glass  ? { glass:  { increment: tools.glass  } } : {}),
           ...(tools.nails  ? { nails:  { increment: tools.nails  } } : {}),

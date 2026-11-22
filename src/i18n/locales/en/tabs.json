@@ -884,6 +884,8 @@
   "game": {
     "buyFloor": "Buy floor {{number}}",
     "registerBanner": "Save your progress — create a free account",
+    "registerBannerPrefix": "Save Progress — get ",
+    "registerBannerSuffix": " 5 free gems!",
     "showAll": "Show all {{count}}",
     "showLess": "Show less"
   },
