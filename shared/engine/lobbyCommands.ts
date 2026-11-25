@@ -1,5 +1,6 @@
 import type { GameState, GameConfig, Command, Visitor, Worker, BusinessmanTask } from '../types';
 import type { ProcessResult } from './processCommand';
+import { isValidBusinessmanTask } from '../config/businessmanTaskConfig';
 import {
   calculateTip,
   calculateElevatorUpgradeCost,
@@ -165,7 +166,7 @@ function applyVisitorEffect(
       gems += 1;
       dailyGemsCollected += 1; // accumulates for limit correctness; callers restore if not today
     } else {
-      if (incomingBusinessmanTask && !state.businessmanTask) {
+      if (incomingBusinessmanTask && !state.businessmanTask && isValidBusinessmanTask(incomingBusinessmanTask, playerLevel, state.floors.length)) {
         businessmanTask = { ...incomingBusinessmanTask, status: 'available' };
       } else {
         balance += Math.floor(tip * tipMultiplier * vipMultiplier);

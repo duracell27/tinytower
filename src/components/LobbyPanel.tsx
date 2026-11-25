@@ -571,7 +571,7 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
   // touch behaviour on iOS (feels like "interface blocked").
   const hasActivePopup =
     !!newWorkerPopup || !!builderToolDrop || builderWarehouseFull || !!vipHotelFillCount || hotelFullPopup ||
-    !!businessmanTask || !!pendingDeliverAll || infoVisible || !!insufficientResources || showBuyGemsConfirm;
+    !!pendingDeliverAll || infoVisible || !!insufficientResources || showBuyGemsConfirm;
 
   const panGesture = Gesture.Pan()
     .enabled(visible && !hasActivePopup && !onboardingHint)
@@ -1131,7 +1131,11 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                       {businessmanTask.reward.type === 'coins' && <CoinIcon size={14} />}
                       {businessmanTask.reward.type === 'gems' && <GemIcon size={14} />}
                       <LocaleText style={[styles.dailyTipsLabel, { color: theme.textMuted }]}>
-                        {t(`businessmanTask.rewards.${businessmanTask.reward.type}`, businessmanTask.reward as any)}
+                        {t(`businessmanTask.rewards.${businessmanTask.reward.type}`, {
+                          ...businessmanTask.reward,
+                          ...(businessmanTask.reward.type === 'material' ? { tool: t(`tools.${(businessmanTask.reward as any).tool}`) } : {}),
+                          ...(businessmanTask.reward.type === 'token' ? { color: tContent(`tokenColors.${(businessmanTask.reward as any).color}`) } : {}),
+                        })}
                       </LocaleText>
                     </View>
 

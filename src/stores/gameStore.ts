@@ -1744,7 +1744,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
       })(),
       tutorialProgress: serverState.tutorialProgress ?? cur.tutorialProgress,
       tutorialTasks: serverState.tutorialTasks ?? cur.tutorialTasks,
-      businessmanTask: serverState.businessmanTask ?? null,
+      businessmanTask: (() => {
+        let bt = serverState.businessmanTask ?? null;
+        for (const cmd of pendingQueue) {
+          if (cmd.type === 'collect_tip' && (cmd as any).businessmanTask && !bt) {
+            bt = { ...(cmd as any).businessmanTask, status: 'available' };
+          } else if (cmd.type === 'accept_businessman_task' && bt?.status === 'available') {
+            bt = { ...bt, status: 'active' };
+          } else if (cmd.type === 'cancel_businessman_task') {
+            bt = null;
+          } else if (cmd.type === 'claim_businessman_task') {
+            bt = null;
+          }
+        }
+        return bt;
+      })(),
       locallyGrantedAchievements: new Set<string>(),
       // If the server rejected any deliver_all commands, log them and show the
       // existing InsufficientResourcesModal when the failure is clearly gem-related

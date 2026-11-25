@@ -122,6 +122,37 @@ export function generateBusinessmanTask(
 }
 
 /**
+ * Validate a businessman task payload from a client command.
+ * Returns false if any field is out of range (possible tampering).
+ */
+export function isValidBusinessmanTask(
+  task: BusinessmanTask,
+  playerLevel: number,
+  floorsCount: number,
+): boolean {
+  if (!TASK_TYPES.includes(task.taskType)) return false;
+  const tierIndex = getTierIndex(task.taskType, playerLevel, floorsCount);
+  const validThresholds = THRESHOLDS[task.taskType][tierIndex];
+  if (!(validThresholds as readonly number[]).includes(task.threshold)) return false;
+
+  const reward = task.reward;
+  if (reward.type === 'gems') {
+    if (reward.amount < 1 || reward.amount > 3) return false;
+  } else if (reward.type === 'coinBoost' || reward.type === 'xpBoost') {
+    if (reward.durationMs !== 3_600_000) return false;
+  } else if (reward.type === 'material') {
+    if (reward.count < 1 || reward.count > 3) return false;
+  } else if (reward.type === 'token') {
+    if (reward.count < 1 || reward.count > 3) return false;
+  } else if (reward.type === 'coins') {
+    const expected = task.threshold * 15 * playerLevel;
+    if (reward.amount !== expected) return false;
+  }
+
+  return true;
+}
+
+/**
  * Get current progress for a businessman task type from game state.
  */
 export function getBusinessmanTaskProgress(

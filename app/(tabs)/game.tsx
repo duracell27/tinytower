@@ -1251,9 +1251,6 @@ export default function GameScreen() {
         {!isOnboarding && !isTemporary && quickActionMode === null && !qaBarVisible && (
           <CityTaskFAB slot={0} aboveBar={false} onPress={() => router.push('/city/tasks')} />
         )}
-        {!isOnboarding && !isTemporary && quickActionMode === null && !qaBarVisible && hasBusinessmanTask && (
-          <BusinessmanTaskFAB slot={1} onPress={() => setLobbyOpen(true)} />
-        )}
         {!isOnboarding && quickActionMode === null && !qaBarVisible && (() => {
           const hasTutorial = onboardingStep === 'done' && !(tutorialComplete);
           const qaSlot = (availableMode !== null ? 1 : 0) + (hasTutorial ? 1 : 0) + (hasBusinessmanTask ? 1 : 0);
@@ -1267,6 +1264,9 @@ export default function GameScreen() {
             <>
               {hasTutorial && (
                 <TutorialTaskFAB slot={availableMode !== null ? 1 : 0} aboveBar={false} onPress={() => setTutorialSheetOpen(true)} />
+              )}
+              {!isTemporary && hasBusinessmanTask && (
+                <BusinessmanTaskFAB slot={(availableMode !== null ? 1 : 0) + (hasTutorial ? 1 : 0)} onPress={() => setLobbyOpen(true)} />
               )}
               <DailyTasksFAB unclaimedCount={unclaimedDailyTasksCount} slot={qaSlot} />
               <NotificationFAB

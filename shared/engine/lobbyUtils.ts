@@ -72,6 +72,7 @@ export function checkDailyReset(state: GameState, commandTimestamp: number): Gam
       dailyTipsStage2Claimed: false,
       dailyFillLobbyUses: 0,
       lastDailyReset: getMidnightBefore(commandTimestamp),
+      businessmanTask: state.businessmanTask?.status === 'active' ? null : (state.businessmanTask ?? null),
       dailyTasks: {
         progress: {
           visitorsLifted: 0, vipsLifted: 0, goodsBought: 0, residentsAdded: 0,
