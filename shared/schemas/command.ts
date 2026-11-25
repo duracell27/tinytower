@@ -85,7 +85,28 @@ export const LiftVisitorCommandSchema = TimestampedBaseSchema.extend({
   pendingFloorType: z.string().optional(),
 });
 
-const ToolKeySchema = z.enum(['briks', 'glass', 'nails', 'screw', 'wood', 'cement']);
+export const ToolKeySchema = z.enum(['briks', 'glass', 'nails', 'screw', 'wood', 'cement']);
+
+export const TokenColorSchema = z.enum(['green', 'blue', 'yellow', 'purple', 'red']);
+
+export const BusinessmanTaskRewardSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('coins'),     amount: z.number().int().nonnegative() }),
+  z.object({ type: z.literal('gems'),      amount: z.number().int().positive() }),
+  z.object({ type: z.literal('coinBoost'), percent: z.literal(50), durationMs: z.number().positive() }),
+  z.object({ type: z.literal('xpBoost'),  percent: z.literal(50), durationMs: z.number().positive() }),
+  z.object({ type: z.literal('xp'),       percent: z.literal(1) }),
+  z.object({ type: z.literal('material'), tool: ToolKeySchema, count: z.number().int().positive() }),
+  z.object({ type: z.literal('token'),    color: TokenColorSchema, count: z.number().int().positive() }),
+]);
+
+export const BusinessmanTaskSchema = z.object({
+  taskType: z.enum(['visitorsLifted', 'vipsLifted', 'goodsCollected', 'goodsListed', 'goodsBought', 'residentsAdded']),
+  threshold: z.number().int().positive(),
+  progressAtStart: z.number().int().nonnegative(),
+  acceptedDayReset: z.number().nonnegative(),
+  reward: BusinessmanTaskRewardSchema,
+  status: z.enum(['available', 'active']),
+});
 
 const WorkerDataSchema = z.object({
   id: z.string(),
@@ -104,6 +125,7 @@ export const CollectTipCommandSchema = TimestampedBaseSchema.extend({
   newWorkers: z.array(WorkerDataSchema).optional(),
   builderTool: ToolKeySchema.optional(),
   builderTools: z.array(ToolKeySchema).optional(),
+  businessmanTask: BusinessmanTaskSchema.optional(),
 });
 
 const ResolvedVisitorSchema = z.object({
@@ -285,6 +307,10 @@ export const BuyBoostCommandSchema = TimestampedBaseSchema.extend({
 });
 export type BuyBoostCommand = z.infer<typeof BuyBoostCommandSchema>;
 
+export const AcceptBusinessmanTaskCommandSchema = TimestampedBaseSchema.extend({ type: z.literal('accept_businessman_task') });
+export const CancelBusinessmanTaskCommandSchema = TimestampedBaseSchema.extend({ type: z.literal('cancel_businessman_task') });
+export const ClaimBusinessmanTaskCommandSchema  = TimestampedBaseSchema.extend({ type: z.literal('claim_businessman_task') });
+
 export const CommandSchema = z.discriminatedUnion('type', [
   BuyCommandSchema,
   ListCommandSchema,
@@ -325,4 +351,7 @@ export const CommandSchema = z.discriminatedUnion('type', [
   RecordInviteSentCommandSchema,
   BuyVehicleCommandSchema,
   BuyBoostCommandSchema,
+  AcceptBusinessmanTaskCommandSchema,
+  CancelBusinessmanTaskCommandSchema,
+  ClaimBusinessmanTaskCommandSchema,
 ]);

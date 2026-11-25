@@ -576,5 +576,6 @@ export function createInitialState(config: GameConfig): GameState {
       snapshot: {},
       claimedFinal: false,
     },
+    businessmanTask: null,
   };
 }

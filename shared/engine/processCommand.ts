@@ -173,6 +173,11 @@ export function processCommand(
     }
     case 'buy_boost':
       return handleBuyBoost(state, command, now);
+    case 'accept_businessman_task':
+    case 'cancel_businessman_task':
+    case 'claim_businessman_task':
+      // Handled in Task 2 (businessman mini-task engine logic)
+      return { success: true, state };
     default:
       const exhaustive: never = command;
       return { success: false, state, error: `Unknown command type: ${(exhaustive as any).type}` };

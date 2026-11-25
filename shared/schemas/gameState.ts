@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { ProductionSchema } from './production';
-import { CommandSchema } from './command';
+import { CommandSchema, BusinessmanTaskSchema, BusinessmanTaskRewardSchema, TokenColorSchema } from './command';
 import { WorkerSchema } from './worker';
 import { VisitorSchema } from './visitor';
+
+export { TokenColorSchema, BusinessmanTaskRewardSchema, BusinessmanTaskSchema };
 
 export const ToolsSchema = z.object({
   briks:  z.number().int().nonnegative(),
@@ -151,4 +153,5 @@ export const GameStateSchema = z.object({
     floorUpgraded: 0, inviteSent: 0, businessUpgraded: 0,
   }),
   tutorialTasks: TutorialTasksSchema.default({ currentIndex: 0, snapshot: {}, claimedFinal: false }),
+  businessmanTask: BusinessmanTaskSchema.nullable().optional().default(null),
 });
