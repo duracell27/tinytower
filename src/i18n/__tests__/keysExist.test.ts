@@ -92,6 +92,8 @@ const ALLOWED_DYNAMIC_CHROME_PREFIXES = [
   'profile.settings.language',
   'shop.packs.mat_',
   'report.category.',
+  'businessmanTask.types.',
+  'businessmanTask.rewards.',
 ];
 
 describe('translation key coverage', () => {

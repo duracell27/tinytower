@@ -32,6 +32,7 @@ import { useAppTheme } from '../hooks/useAppTheme';
 import { calculateTip, calculateElevatorUpgradeCost, calculateLobbyUpgradeCost, getMaxElevatorLevel, getMaxLobbyCapacity, getFillLobbyCost, getDailyTipsTargets } from '../../shared/engine/lobbyUtils';
 import { computeVehicleBonuses } from '../../shared/engine/vehicleUtils';
 import { gameConfig } from '../../shared/config/gameConfig';
+import { getBusinessmanTaskProgress } from '../../shared/config/businessmanTaskConfig';
 import type { Visitor, VisitorRole, Worker } from '../../shared/types';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
@@ -435,6 +436,11 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
   const playerLevel = useGameStore((s) => s.playerLevel);
   const vehicles = useGameStore((s) => s.vehicles);
   const cityElevatorDiamondBonus = useGameStore((s) => s.cityElevatorDiamondBonus);
+  const dailyTasks = useGameStore((s) => s.dailyTasks);
+  const businessmanTask = useGameStore((s) => s.businessmanTask);
+  const acceptBusinessmanTask  = useGameStore((s) => s.acceptBusinessmanTask);
+  const cancelBusinessmanTask  = useGameStore((s) => s.cancelBusinessmanTask);
+  const claimBusinessmanTask   = useGameStore((s) => s.claimBusinessmanTask);
   useEffect(() => {
     if (!lobbyVisitors?.length) setInlineReward(null);
   }, [lobbyVisitors]);
@@ -473,6 +479,13 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
   const vehicleBonuses = computeVehicleBonuses(vehicles);
   const effectiveLobbyCapacity = lobbyCapacity + vehicleBonuses.extraLobbyCapacity;
   const tipMultiplier = 1 + vehicleBonuses.tipPercent / 100;
+
+  // Businessman task progress
+  const bmProgress = businessmanTask?.status === 'active'
+    ? getBusinessmanTaskProgress({ dailyTasks }, businessmanTask.taskType)
+    : 0;
+  const isDone = businessmanTask?.status === 'active'
+    && bmProgress - businessmanTask.progressAtStart >= businessmanTask.threshold;
 
   // Timer
   const isFull = lobbyVisitors.length >= effectiveLobbyCapacity;
@@ -558,7 +571,7 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
   // touch behaviour on iOS (feels like "interface blocked").
   const hasActivePopup =
     !!newWorkerPopup || !!builderToolDrop || builderWarehouseFull || !!vipHotelFillCount || hotelFullPopup ||
-    !!pendingDeliverAll || infoVisible || !!insufficientResources || showBuyGemsConfirm;
+    !!businessmanTask || !!pendingDeliverAll || infoVisible || !!insufficientResources || showBuyGemsConfirm;
 
   const panGesture = Gesture.Pan()
     .enabled(visible && !hasActivePopup && !onboardingHint)
@@ -1120,6 +1133,74 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                     <GemIcon size={14} />
                     <LocaleText style={styles.deliverAllGemText}>1</LocaleText>
                   </Pressable>
+                )}
+
+                {/* Businessman task card */}
+                {businessmanTask && !onboardingHint && (
+                  <View style={[styles.card, { backgroundColor: theme.surfaceCard }]}>
+                    {/* top row: avatar + title */}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                      <Image source={VISITOR_IMAGES.businessman} style={{ width: 48, height: 48, borderRadius: 8 }} />
+                      <LocaleText style={[infoStyles.sectionTitle, { color: theme.text, flex: 1 }]}>{t('businessmanTask.cardTitle')}</LocaleText>
+                    </View>
+                    {/* description */}
+                    <LocaleText style={[styles.dailyTipsLabel, { color: theme.textMuted, marginBottom: 6 }]}>
+                      {t(`businessmanTask.types.${businessmanTask.taskType}`, { n: businessmanTask.threshold })}
+                    </LocaleText>
+                    {/* reward row */}
+                    <LocaleText style={[styles.dailyTipsLabel, { color: theme.textMuted, marginBottom: 10 }]}>
+                      {t(`businessmanTask.rewards.${businessmanTask.reward.type}`, businessmanTask.reward as any)}
+                    </LocaleText>
+
+                    {businessmanTask.status === 'available' && (
+                      <Pressable
+                        onPress={acceptBusinessmanTask}
+                        style={({ pressed }) => [styles.rewardButton, { opacity: pressed ? 0.8 : 1 }]}
+                      >
+                        <LinearGradient colors={['#72C24F', '#5BA63C']} style={styles.rewardButtonGradient}>
+                          <LocaleText style={styles.rewardButtonText}>{t('businessmanTask.accept')}</LocaleText>
+                        </LinearGradient>
+                      </Pressable>
+                    )}
+
+                    {businessmanTask.status === 'active' && (
+                      <>
+                        {/* Progress bar */}
+                        <View style={[styles.progressTrack, { marginBottom: 6 }]}>
+                          <LinearGradient
+                            colors={['#72C24F', '#5BA63C']}
+                            start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                            style={[styles.progressFill, { width: `${Math.min(100, Math.round((bmProgress - businessmanTask.progressAtStart) / businessmanTask.threshold * 100))}%` as any }]}
+                          />
+                        </View>
+                        <LocaleText style={[styles.dailyTipsLabel, { color: theme.textMuted, marginBottom: 10, textAlign: 'center' }]}>
+                          {t('businessmanTask.progress', { current: bmProgress - businessmanTask.progressAtStart, target: businessmanTask.threshold })}
+                        </LocaleText>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          {isDone ? (
+                            <Pressable
+                              onPress={claimBusinessmanTask}
+                              style={({ pressed }) => [styles.rewardButton, { flex: 1, opacity: pressed ? 0.8 : 1 }]}
+                            >
+                              <LinearGradient colors={['#F5C842', '#D4A012']} style={[styles.rewardButtonGradient, { flex: 1 }]}>
+                                <LocaleText style={styles.rewardButtonText}>{t('businessmanTask.claim')}</LocaleText>
+                              </LinearGradient>
+                            </Pressable>
+                          ) : (
+                            <View style={[styles.rewardButton, { flex: 1, backgroundColor: theme.divider, justifyContent: 'center', alignItems: 'center', paddingVertical: 12 }]}>
+                              <LocaleText style={[styles.rewardButtonText, { color: theme.textMuted }]}>{t('businessmanTask.progress', { current: bmProgress - businessmanTask.progressAtStart, target: businessmanTask.threshold })}</LocaleText>
+                            </View>
+                          )}
+                          <Pressable
+                            onPress={cancelBusinessmanTask}
+                            style={({ pressed }) => [styles.rewardButton, { flex: 0, paddingHorizontal: 16, opacity: pressed ? 0.8 : 1, backgroundColor: theme.divider, justifyContent: 'center', alignItems: 'center', paddingVertical: 12 }]}
+                          >
+                            <LocaleText style={[styles.rewardButtonText, { color: theme.text }]}>{t('businessmanTask.cancel')}</LocaleText>
+                          </Pressable>
+                        </View>
+                      </>
+                    )}
+                  </View>
                 )}
 
                 {/* Daily tips card */}
