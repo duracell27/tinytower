@@ -1,4 +1,4 @@
-import type { GameState, GameConfig, Command, Visitor, Worker } from '../types';
+import type { GameState, GameConfig, Command, Visitor, Worker, BusinessmanTask } from '../types';
 import type { ProcessResult } from './processCommand';
 import {
   calculateTip,
@@ -144,6 +144,7 @@ function applyVisitorEffect(
   preGeneratedWorkerBatch?: { id: string; name: string; female: boolean; floorType: string; dreamJob: string; level: number; hairColor: string }[],
   preGeneratedTools?: string[],
   bonuses: { tipPercent?: number; extraGemExchangeLimit?: number; extraHotelCapacity?: number } = {},
+  incomingBusinessmanTask?: BusinessmanTask | null,
 ): GameState {
   const role = visitor.role ?? 'guest';
   const isVip = visitor.isVip ?? false;
@@ -155,6 +156,7 @@ function applyVisitorEffect(
   let { balance, gems, dailyTips, dailyGemsCollected, workers, floors } = state;
   let tools = state.tools ?? { briks: 0, glass: 0, nails: 0, screw: 0, wood: 0, cement: 0 };
   let underConstruction = state.underConstruction;
+  let businessmanTask = state.businessmanTask ?? null;
   const workersBefore = workers.length;
 
   if (role === 'businessman') {
@@ -163,8 +165,12 @@ function applyVisitorEffect(
       gems += 1;
       dailyGemsCollected += 1; // accumulates for limit correctness; callers restore if not today
     } else {
-      balance += Math.floor(tip * tipMultiplier * vipMultiplier);
-      if (isToday) dailyTips += Math.floor(tip * tipMultiplier * vipMultiplier);
+      if (incomingBusinessmanTask && !state.businessmanTask) {
+        businessmanTask = { ...incomingBusinessmanTask, status: 'available' };
+      } else {
+        balance += Math.floor(tip * tipMultiplier * vipMultiplier);
+        if (isToday) dailyTips += Math.floor(tip * tipMultiplier * vipMultiplier);
+      }
     }
   } else if (role === 'builder') {
     const toolsTotal = (t: typeof tools) =>
@@ -294,6 +300,7 @@ function applyVisitorEffect(
     ...state,
     balance, gems, dailyTips, dailyGemsCollected, workers, floors, tools,
     underConstruction,
+    businessmanTask,
     dailyTasks: residentsGained > 0 && now >= state.lastDailyReset ? {
       ...state.dailyTasks,
       progress: {
@@ -324,7 +331,7 @@ function handleCollectTip(
     ?? (command.newWorker ? [command.newWorker] : undefined);
   const toolBatch = command.builderTools
     ?? (command.builderTool ? [command.builderTool] : undefined);
-  let newState = applyVisitorEffect(state, active, config, playerLevel, now, workerBatch, toolBatch, bonuses);
+  let newState = applyVisitorEffect(state, active, config, playerLevel, now, workerBatch, toolBatch, bonuses, command.businessmanTask);
   // For yesterday's commands don't let the gem counter bleed into today's tracking
   if (now < state.lastDailyReset) {
     newState = { ...newState, dailyGemsCollected: state.dailyGemsCollected };
