@@ -133,5 +133,29 @@
     "check_in_cta": "Check into hotel",
     "deliver_hint": "Take the guest to their floor — ",
     "deliver_cta": "tap Ride"
+  },
+  "businessmanTask": {
+    "cardTitle": "Task from the Businessman",
+    "accept": "Accept Task",
+    "cancel": "Cancel",
+    "claim": "Claim Reward",
+    "progress": "{{current}} / {{target}}",
+    "types": {
+      "visitorsLifted": "Lift {{n}} guests by elevator",
+      "vipsLifted": "Lift {{n}} VIP guests",
+      "goodsCollected": "Collect {{n}} goods from floors",
+      "goodsListed": "List {{n}} goods for sale",
+      "goodsBought": "Buy {{n}} goods from the shop",
+      "residentsAdded": "Add {{n}} new residents"
+    },
+    "rewards": {
+      "coins": "+{{amount}} coins",
+      "gems": "+{{amount}} gems",
+      "coinBoost": "Coin boost 50% · 1 hr",
+      "xpBoost": "XP boost 50% · 1 hr",
+      "xp": "+1% level XP",
+      "material": "{{count}}× {{tool}}",
+      "token": "{{count}}× {{color}} token"
+    }
   }
 }
