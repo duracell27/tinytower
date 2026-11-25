@@ -1,33 +1,4 @@
-import type { GameState } from '../types';
-
-export type BusinessmanTaskType =
-  | 'visitorsLifted'
-  | 'vipsLifted'
-  | 'goodsCollected'
-  | 'goodsListed'
-  | 'goodsBought'
-  | 'residentsAdded';
-
-type ToolKey = 'briks' | 'glass' | 'nails' | 'screw' | 'wood' | 'cement';
-type TokenColor = 'green' | 'blue' | 'yellow' | 'purple' | 'red';
-
-export type BusinessmanTaskReward =
-  | { type: 'coins'; amount: number }
-  | { type: 'gems'; amount: number }
-  | { type: 'coinBoost'; percent: 50; durationMs: number }
-  | { type: 'xpBoost'; percent: 50; durationMs: number }
-  | { type: 'xp'; percent: 1 }
-  | { type: 'material'; tool: ToolKey; count: number }
-  | { type: 'token'; color: TokenColor; count: number };
-
-export interface BusinessmanTaskConfig {
-  taskType: BusinessmanTaskType;
-  threshold: number;
-  progressAtStart: number;
-  acceptedDayReset: number;
-  reward: BusinessmanTaskReward;
-  status: 'available' | 'active';
-}
+import type { GameState, BusinessmanTask, BusinessmanTaskType, BusinessmanTaskReward, ToolKey, TokenColor } from '../types';
 
 // Task type array — order is significant (index 0 = visitorsLifted)
 const TASK_TYPES: BusinessmanTaskType[] = [
@@ -74,7 +45,7 @@ export function generateBusinessmanTask(
   playerLevel: number,
   floorsCount: number,
   rand: () => number,
-): BusinessmanTaskConfig {
+): BusinessmanTask {
   // Call 1: taskType
   const taskTypeIndex = Math.min(Math.floor(rand() * TASK_TYPES.length), TASK_TYPES.length - 1);
   const taskType = TASK_TYPES[taskTypeIndex];
