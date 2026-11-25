@@ -1114,27 +1114,6 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                   )}
                 </View>
 
-                {/* Deliver all button */}
-                {lobbyVisitors.length > 0 && !onboardingHint && (
-                  <Pressable
-                    onPress={() => {
-                      if (gems < 1) {
-                        showInsufficientResources({ currency: 'gems', need: 1, have: gems });
-                        return;
-                      }
-                      suppressNewWorkerPopup.current = true;
-                      deliverAll();
-                      suppressNewWorkerPopup.current = false;
-                    }}
-                    style={({ pressed }) => [styles.deliverAllCard, { backgroundColor: theme.surfaceCard}, pressed && { opacity: 0.8 }]}
-                  >
-                    <PeopleGroupIcon size={20} color={isDark ? theme.textMuted : '#5A6478'} />
-                    <LocaleText style={[styles.deliverAllText, { color: theme.text }]}>{t('actions.deliverAll')}</LocaleText>
-                    <GemIcon size={14} />
-                    <LocaleText style={styles.deliverAllGemText}>1</LocaleText>
-                  </Pressable>
-                )}
-
                 {/* Businessman task card */}
                 {businessmanTask && !onboardingHint && (
                   <View style={[styles.card, { backgroundColor: theme.surfaceCard }]}>
@@ -1148,9 +1127,13 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                       {t(`businessmanTask.types.${businessmanTask.taskType}`, { n: businessmanTask.threshold })}
                     </LocaleText>
                     {/* reward row */}
-                    <LocaleText style={[styles.dailyTipsLabel, { color: theme.textMuted, marginBottom: 10 }]}>
-                      {t(`businessmanTask.rewards.${businessmanTask.reward.type}`, businessmanTask.reward as any)}
-                    </LocaleText>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 10 }}>
+                      {businessmanTask.reward.type === 'coins' && <CoinIcon size={14} />}
+                      {businessmanTask.reward.type === 'gems' && <GemIcon size={14} />}
+                      <LocaleText style={[styles.dailyTipsLabel, { color: theme.textMuted }]}>
+                        {t(`businessmanTask.rewards.${businessmanTask.reward.type}`, businessmanTask.reward as any)}
+                      </LocaleText>
+                    </View>
 
                     {businessmanTask.status === 'available' && (
                       <Pressable
@@ -1187,9 +1170,7 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                               </LinearGradient>
                             </Pressable>
                           ) : (
-                            <View style={[styles.rewardButton, { flex: 1, backgroundColor: theme.divider, justifyContent: 'center', alignItems: 'center', paddingVertical: 12 }]}>
-                              <LocaleText style={[styles.rewardButtonText, { color: theme.textMuted }]}>{t('businessmanTask.progress', { current: bmProgress - businessmanTask.progressAtStart, target: businessmanTask.threshold })}</LocaleText>
-                            </View>
+                            <View style={[styles.rewardButton, { flex: 1, backgroundColor: theme.divider, justifyContent: 'center', alignItems: 'center', paddingVertical: 12 }]} />
                           )}
                           <Pressable
                             onPress={cancelBusinessmanTask}
@@ -1201,6 +1182,27 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                       </>
                     )}
                   </View>
+                )}
+
+                {/* Deliver all button */}
+                {lobbyVisitors.length > 0 && !onboardingHint && (
+                  <Pressable
+                    onPress={() => {
+                      if (gems < 1) {
+                        showInsufficientResources({ currency: 'gems', need: 1, have: gems });
+                        return;
+                      }
+                      suppressNewWorkerPopup.current = true;
+                      deliverAll();
+                      suppressNewWorkerPopup.current = false;
+                    }}
+                    style={({ pressed }) => [styles.deliverAllCard, { backgroundColor: theme.surfaceCard}, pressed && { opacity: 0.8 }]}
+                  >
+                    <PeopleGroupIcon size={20} color={isDark ? theme.textMuted : '#5A6478'} />
+                    <LocaleText style={[styles.deliverAllText, { color: theme.text }]}>{t('actions.deliverAll')}</LocaleText>
+                    <GemIcon size={14} />
+                    <LocaleText style={styles.deliverAllGemText}>1</LocaleText>
+                  </Pressable>
                 )}
 
                 {/* Daily tips card */}
