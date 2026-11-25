@@ -388,7 +388,7 @@ describe('claim_daily_reward', () => {
 describe('passenger tracking', () => {
   const baseState = (): GameState => ({
     ...createInitialState(testConfig),
-    stats: { totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 5 },
+    stats: { totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 5, totalFloorsOpened: 0, totalTokensClaimed: 0 },
     lobbyVisitors: [
       { id: 'v1', role: 'guest', targetFloor: 2, hairColor: 'black', female: false },
     ],

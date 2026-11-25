@@ -21,6 +21,7 @@ import { FLOOR_UPGRADE_COSTS, FLOOR_STAR_MULTIPLIERS } from '../../shared/config
 import { WAREHOUSE_UPGRADE_COSTS } from '../../shared/config/warehouseUpgradeConfig';
 import { computeVehicleBonuses } from '../../shared/engine/vehicleUtils';
 import type { Vehicles } from '../../shared/types';
+import { generateBusinessmanTask } from '../../shared/config/businessmanTaskConfig';
 import { useOnboardingStore } from './onboardingStore';
 import type { BoostPackage } from '../../shared/config/boostConfig';
 
@@ -313,6 +314,9 @@ interface GameActions {
   clearCityAlert: () => void;
   showCityConfirm: (payload: { title: string; message: string; confirmText: string; danger?: boolean; gems?: number; onConfirm: () => void | Promise<void> }) => void;
   clearCityConfirm: () => void;
+  acceptBusinessmanTask: () => void;
+  cancelBusinessmanTask: () => void;
+  claimBusinessmanTask: () => void;
 }
 
 type GameStore = GameState & PlayerStats & SyncState & UIState & GameActions;
@@ -329,7 +333,7 @@ function executeCommand(
     tools, underConstruction, openedFloorTypes, stats, dailyFillLobbyUses,
     coinBonusPercent, xpBonusPercent, coinBoostPercent, xpBoostPercent, coinBoostExpiresAt, xpBoostExpiresAt,
     tokens, businessUpgrades, vehicles, dailyTasks, floorStars, warehouseLevel,
-    tutorialProgress, tutorialTasks,
+    tutorialProgress, tutorialTasks, businessmanTask,
   } = store;
   let gameState: GameState = {
     balance, gems, floors, commandQueue, workers, hotelCapacity,
@@ -340,6 +344,7 @@ function executeCommand(
     tokens, businessUpgrades, vehicles, dailyTasks, floorStars: floorStars ?? {},
     warehouseLevel: warehouseLevel ?? 0,
     tutorialProgress, tutorialTasks,
+    businessmanTask: businessmanTask ?? null,
   };
   // Use real wall-clock time so daily reset fires even when spawn_visitor
   // timestamps are from yesterday (catch-up cadence).
@@ -475,6 +480,7 @@ function executeCommand(
     floorStars: result.state.floorStars,
     tutorialProgress: result.state.tutorialProgress,
     tutorialTasks: result.state.tutorialTasks,
+    businessmanTask: result.state.businessmanTask ?? null,
     coinBoostPercent:   result.state.coinBoostPercent   ?? 0,
     xpBoostPercent:     result.state.xpBoostPercent     ?? 0,
     coinBoostExpiresAt: result.state.coinBoostExpiresAt ?? 0,
@@ -1003,6 +1009,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }
     }
 
+    // Businessman task pre-generation: generate task when gems are exhausted and no task exists
+    let preGeneratedBusinessmanTask: import('../../shared/types').BusinessmanTask | undefined;
+    if (role === 'businessman') {
+      const vehicleBonuses = computeVehicleBonuses(state.vehicles);
+      const gemLimit = gameConfig.lobbyConfig.dailyGemLimitBase + state.playerLevel
+        + (vehicleBonuses.extraGemExchangeLimit ?? 0) + state.cityElevatorDiamondBonus;
+      const gemsRemaining = gemLimit - state.dailyGemsCollected;
+      if (gemsRemaining <= 0 && !state.businessmanTask) {
+        preGeneratedBusinessmanTask = generateBusinessmanTask(state.playerLevel, state.floors.length, Math.random);
+      }
+    }
+
     executeCommand(get, set, {
       id: uuid(),
       type: 'collect_tip',
@@ -1012,6 +1030,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       newWorkers,
       builderTool,
       builderTools,
+      businessmanTask: preGeneratedBusinessmanTask,
     });
     advanceOnboardingIfStep('deliver_visitor');
 
@@ -1029,6 +1048,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
         if (droppedTool) set({ builderToolDrop: droppedTool });
       }
     }
+  },
+
+  acceptBusinessmanTask: () => {
+    executeCommand(get, set, { id: uuid(), type: 'accept_businessman_task', timestamp: clock.now() });
+  },
+  cancelBusinessmanTask: () => {
+    executeCommand(get, set, { id: uuid(), type: 'cancel_businessman_task', timestamp: clock.now() });
+  },
+  claimBusinessmanTask: () => {
+    executeCommand(get, set, { id: uuid(), type: 'claim_businessman_task', timestamp: clock.now() });
   },
 
   deliverAll: () => {
@@ -1428,6 +1457,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     floorStars: state.floorStars ?? {},
     tutorialProgress: state.tutorialProgress ?? { coinsCollected: 0, visitorsLifted: 0, workersHired: 0, floorsBuilt: 0, dailyTasksClaimed: 0, elevatorUpgraded: 0, lobbyUpgraded: 0, floorUpgraded: 0, inviteSent: 0, businessUpgraded: 0 },
     tutorialTasks: state.tutorialTasks ?? { currentIndex: 0, snapshot: {}, claimedFinal: false },
+    businessmanTask: state.businessmanTask ?? null,
   }),
 
   reconcile: (serverState, newVersion, ackCursor, acceptedIds, sentIds, playerLevel, playerXp, failedIds = new Set<string>()) => set((cur) => {
@@ -1714,6 +1744,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       })(),
       tutorialProgress: serverState.tutorialProgress ?? cur.tutorialProgress,
       tutorialTasks: serverState.tutorialTasks ?? cur.tutorialTasks,
+      businessmanTask: serverState.businessmanTask ?? null,
       locallyGrantedAchievements: new Set<string>(),
       // If the server rejected any deliver_all commands, log them and show the
       // existing InsufficientResourcesModal when the failure is clearly gem-related
