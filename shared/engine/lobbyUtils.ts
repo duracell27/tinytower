@@ -145,7 +145,7 @@ export function generateRandomVisitorRole(
   const gemLimit = config.lobbyConfig.dailyGemLimitBase + playerLevel + extraGemExchangeLimit;
   const hasGemsLeft = state.dailyGemsCollected < gemLimit;
   // businessman appears more often while daily gems are still available
-  const businessmanChance = hasGemsLeft ? 0.15 : 0.01;
+  const businessmanChance = hasGemsLeft ? 0.15 : 0.05;
 
   let role: VisitorRole;
   const businessmanRoll = Math.random();
