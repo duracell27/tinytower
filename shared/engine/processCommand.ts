@@ -13,6 +13,8 @@ import {
 import { TUTORIAL_TASKS, FINAL_REWARD, getTutorialDelta } from '../config/tutorialTasksConfig';
 import { getDailyTokenCount } from '../utils/dailyTokenReward';
 import { VEHICLE_CONFIG } from '../config/vehicleConfig';
+import { getBusinessmanTaskProgress } from '../config/businessmanTaskConfig';
+import { xpForLevel } from './xp';
 
 export interface ProcessResult {
   success: boolean;
@@ -174,6 +176,67 @@ export function processCommand(
     }
     case 'buy_boost':
       return handleBuyBoost(state, command, now);
+    case 'accept_businessman_task': {
+      if (!state.businessmanTask || state.businessmanTask.status !== 'available') {
+        return { success: false, state };
+      }
+      const progressAtStart = getBusinessmanTaskProgress(state, state.businessmanTask.taskType);
+      return {
+        success: true,
+        state: {
+          ...state,
+          businessmanTask: {
+            ...state.businessmanTask,
+            status: 'active',
+            progressAtStart,
+            acceptedDayReset: state.lastDailyReset,
+          },
+        },
+      };
+    }
+    case 'cancel_businessman_task': {
+      return { success: true, state: { ...state, businessmanTask: null } };
+    }
+    case 'claim_businessman_task': {
+      if (!state.businessmanTask || state.businessmanTask.status !== 'active') {
+        return { success: false, state };
+      }
+      const task = state.businessmanTask;
+      // If daily reset happened after task was accepted → stale clear, no reward
+      if (state.lastDailyReset > task.acceptedDayReset) {
+        return { success: true, state: { ...state, businessmanTask: null } };
+      }
+      const currentProgress = getBusinessmanTaskProgress(state, task.taskType);
+      if (currentProgress - task.progressAtStart < task.threshold) {
+        return { success: false, state };
+      }
+      // Apply reward
+      const reward = task.reward;
+      let newState = { ...state, businessmanTask: null };
+      if (reward.type === 'coins') {
+        newState = { ...newState, balance: newState.balance + reward.amount };
+      } else if (reward.type === 'gems') {
+        newState = { ...newState, gems: newState.gems + reward.amount };
+      } else if (reward.type === 'coinBoost') {
+        const active = now < newState.coinBoostExpiresAt;
+        const coinBoostPercent = Math.min(300, (active ? newState.coinBoostPercent : 0) + reward.percent);
+        const coinBoostExpiresAt = Math.max(now, newState.coinBoostExpiresAt) + reward.durationMs;
+        newState = { ...newState, coinBoostPercent, coinBoostExpiresAt };
+      } else if (reward.type === 'xpBoost') {
+        const active = now < newState.xpBoostExpiresAt;
+        const xpBoostPercent = Math.min(300, (active ? newState.xpBoostPercent : 0) + reward.percent);
+        const xpBoostExpiresAt = Math.max(now, newState.xpBoostExpiresAt) + reward.durationMs;
+        newState = { ...newState, xpBoostPercent, xpBoostExpiresAt };
+      } else if (reward.type === 'xp') {
+        const xpGain = Math.floor(xpForLevel(playerLevel) * 0.01 * (1 + (bonuses.xpPercent ?? 0) / 100));
+        return { success: true, state: { ...newState }, xpGained: xpGain };
+      } else if (reward.type === 'material') {
+        newState = { ...newState, tools: { ...newState.tools, [reward.tool]: (newState.tools[reward.tool] ?? 0) + reward.count } };
+      } else if (reward.type === 'token') {
+        newState = { ...newState, tokens: { ...newState.tokens, [reward.color]: (newState.tokens[reward.color] ?? 0) + reward.count } };
+      }
+      return { success: true, state: newState };
+    }
     default:
       const exhaustive: never = command;
       return { success: false, state, error: `Unknown command type: ${(exhaustive as any).type}` };

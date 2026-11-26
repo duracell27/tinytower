@@ -45,6 +45,7 @@ import DailyTasksFAB from '../../src/components/DailyTasksFAB';
 import NotificationFAB from '../../src/components/NotificationFAB';
 import TutorialTaskFAB from '../../src/components/TutorialTaskFAB';
 import CityTaskFAB from '../../src/components/CityTaskFAB';
+import BusinessmanTaskFAB from '../../src/components/BusinessmanTaskFAB';
 import TutorialTaskSheet from '../../src/components/TutorialTaskSheet';
 import { DAILY_TASKS, getTaskProgress } from '../../shared/config/dailyTasksConfig';
 import {
@@ -174,6 +175,8 @@ export default function GameScreen() {
   const tutorialComplete = useGameStore((s) =>
     s.tutorialTasks.currentIndex >= TUTORIAL_TASKS.length && s.tutorialTasks.claimedFinal
   );
+  const businessmanTask = useGameStore((s) => s.businessmanTask);
+  const hasBusinessmanTask = businessmanTask?.status === 'active';
   const [tutorialSheetOpen, setTutorialSheetOpen] = useState(false);
 
   const underConstruction = useGameStore((s) => s.underConstruction);
@@ -1250,7 +1253,7 @@ export default function GameScreen() {
         )}
         {!isOnboarding && quickActionMode === null && !qaBarVisible && (() => {
           const hasTutorial = onboardingStep === 'done' && !(tutorialComplete);
-          const qaSlot = (availableMode !== null ? 1 : 0) + (hasTutorial ? 1 : 0);
+          const qaSlot = (availableMode !== null ? 1 : 0) + (hasTutorial ? 1 : 0) + (hasBusinessmanTask ? 1 : 0);
           const hasDaily = unclaimedDailyTasksCount > 0;
           const hasMail     = unreadMailCount > 0;
           const hasFriend   = incomingFriendCount > 0;
@@ -1261,6 +1264,9 @@ export default function GameScreen() {
             <>
               {hasTutorial && (
                 <TutorialTaskFAB slot={availableMode !== null ? 1 : 0} aboveBar={false} onPress={() => setTutorialSheetOpen(true)} />
+              )}
+              {!isTemporary && hasBusinessmanTask && (
+                <BusinessmanTaskFAB slot={(availableMode !== null ? 1 : 0) + (hasTutorial ? 1 : 0)} onPress={() => setLobbyOpen(true)} />
               )}
               <DailyTasksFAB unclaimedCount={unclaimedDailyTasksCount} slot={qaSlot} />
               <NotificationFAB

@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { ProductionSchema } from './production';
-import { CommandSchema } from './command';
+import { CommandSchema, BusinessmanTaskSchema, BusinessmanTaskRewardSchema, TokenColorSchema } from './command';
 import { WorkerSchema } from './worker';
 import { VisitorSchema } from './visitor';
+
+export { TokenColorSchema, BusinessmanTaskRewardSchema, BusinessmanTaskSchema };
 
 export const ToolsSchema = z.object({
   briks:  z.number().int().nonnegative(),
@@ -31,6 +33,8 @@ export const StatsSchema = z.object({
   totalListed:           z.number().int().nonnegative().default(0),
   totalCollected:        z.number().int().nonnegative().default(0),
   totalPassengersLifted: z.number().int().nonnegative().default(0),
+  totalFloorsOpened:     z.number().int().nonnegative().default(0),
+  totalTokensClaimed:    z.number().int().nonnegative().default(0),
 });
 
 export const TokensSchema = z.object({
@@ -125,7 +129,7 @@ export const GameStateSchema = z.object({
   tools: ToolsSchema.default({ briks: 0, glass: 0, nails: 0, screw: 0, wood: 0, cement: 0 }),
   underConstruction: UnderConstructionSchema.array().default([]),
   openedFloorTypes: z.record(z.string(), z.string()).default({}),
-  stats: StatsSchema.default({ totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0 }),
+  stats: StatsSchema.default({ totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0, totalFloorsOpened: 0, totalTokensClaimed: 0 }),
   coinBonusPercent: z.number().int().nonnegative().default(0),
   xpBonusPercent:   z.number().int().nonnegative().default(0),
   coinBoostPercent:   z.number().int().min(0).max(300).default(0),
@@ -151,4 +155,5 @@ export const GameStateSchema = z.object({
     floorUpgraded: 0, inviteSent: 0, businessUpgraded: 0,
   }),
   tutorialTasks: TutorialTasksSchema.default({ currentIndex: 0, snapshot: {}, claimedFinal: false }),
+  businessmanTask: BusinessmanTaskSchema.nullable().optional().default(null),
 });

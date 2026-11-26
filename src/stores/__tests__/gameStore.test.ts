@@ -1,6 +1,6 @@
 import { processCommand } from '../../../shared/engine/processCommand';
 import { createInitialState } from '../../../shared/config/gameConfig';
-import type { GameState, GameConfig } from '../../../shared/types';
+import type { GameState, GameConfig, BusinessmanTask } from '../../../shared/types';
 import { useGameStore } from '../gameStore';
 import type { InsufficientResourcesPayload } from '../gameStore';
 
@@ -138,5 +138,64 @@ describe('productionDetailModal', () => {
     store.openProductionDetailModal(5, 1);
     store.closeProductionDetailModal();
     expect(useGameStore.getState().productionDetailModal).toBeNull();
+  });
+});
+
+describe('businessmanTask store actions', () => {
+  const availableTask: BusinessmanTask = {
+    taskType: 'visitorsLifted',
+    threshold: 100,
+    progressAtStart: 0,
+    acceptedDayReset: 0,
+    reward: { type: 'coins', amount: 1500 },
+    status: 'available',
+  };
+
+  beforeEach(() => {
+    useGameStore.setState({ businessmanTask: null });
+  });
+
+  it('businessmanTask starts as null', () => {
+    expect(useGameStore.getState().businessmanTask).toBeNull();
+  });
+
+  it('acceptBusinessmanTask transitions status from available to active', () => {
+    useGameStore.setState({ businessmanTask: availableTask });
+    useGameStore.getState().acceptBusinessmanTask();
+    const task = useGameStore.getState().businessmanTask;
+    expect(task).not.toBeNull();
+    expect(task?.status).toBe('active');
+  });
+
+  it('cancelBusinessmanTask clears the task', () => {
+    useGameStore.setState({ businessmanTask: { ...availableTask, status: 'active', acceptedDayReset: Date.now() } });
+    useGameStore.getState().cancelBusinessmanTask();
+    expect(useGameStore.getState().businessmanTask).toBeNull();
+  });
+
+  it('collectTip for businessman with gems exhausted generates businessmanTask', () => {
+    const initial = createInitialState(testConfig);
+    // Set up: businessman visitor, gems fully collected (at or over daily limit)
+    const dailyGemLimitBase = testConfig.lobbyConfig.dailyGemLimitBase; // 15
+    useGameStore.setState({
+      ...initial,
+      businessmanTask: null,
+      dailyGemsCollected: dailyGemLimitBase + 1, // exhausted
+      playerLevel: 1,
+      cityElevatorDiamondBonus: 0,
+      elevatorFloor: 2,
+      lobbyVisitors: [{
+        id: 'v-biz',
+        role: 'businessman' as const,
+        targetFloor: 2,
+        isVip: false,
+        hairColor: '#000',
+        female: false,
+      }],
+    });
+    useGameStore.getState().collectTip();
+    const task = useGameStore.getState().businessmanTask;
+    expect(task).not.toBeNull();
+    expect(task?.status).toBe('available');
   });
 });

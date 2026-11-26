@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { ProductionStageSchema, ProductionSchema } from '../schemas/production';
-import { CommandSchema, BuyCommandSchema, ListCommandSchema, CollectCommandSchema, AssignWorkerCommandSchema, FireWorkerCommandSchema, EvictWorkerCommandSchema, UpgradeToSpecialistCommandSchema, FireAndEvictWorkerCommandSchema, SpawnVisitorCommandSchema, LiftVisitorCommandSchema, CollectTipCommandSchema, DeliverAllCommandSchema, UpgradeElevatorCommandSchema, UpgradeLobbyCommandSchema, ClaimDailyRewardCommandSchema, ExpandHotelCommandSchema, BuyFloorCommandSchema, OpenFloorCommandSchema, SpeedUpDeliveryCommandSchema, EvictLowLevelWorkersCommandSchema, CollectAllCommandSchema, ListAllCommandSchema, BuyAllCommandSchema, ClaimDailyTaskCommandSchema, UpgradeBusinessCategoryCommandSchema, UpgradeFloorCommandSchema, BuyVehicleCommandSchema } from '../schemas/command';
+import { CommandSchema, BuyCommandSchema, ListCommandSchema, CollectCommandSchema, AssignWorkerCommandSchema, FireWorkerCommandSchema, EvictWorkerCommandSchema, UpgradeToSpecialistCommandSchema, FireAndEvictWorkerCommandSchema, SpawnVisitorCommandSchema, LiftVisitorCommandSchema, CollectTipCommandSchema, DeliverAllCommandSchema, UpgradeElevatorCommandSchema, UpgradeLobbyCommandSchema, ClaimDailyRewardCommandSchema, ExpandHotelCommandSchema, BuyFloorCommandSchema, OpenFloorCommandSchema, SpeedUpDeliveryCommandSchema, EvictLowLevelWorkersCommandSchema, CollectAllCommandSchema, ListAllCommandSchema, BuyAllCommandSchema, ClaimDailyTaskCommandSchema, UpgradeBusinessCategoryCommandSchema, UpgradeFloorCommandSchema, BuyVehicleCommandSchema, AcceptBusinessmanTaskCommandSchema, CancelBusinessmanTaskCommandSchema, ClaimBusinessmanTaskCommandSchema } from '../schemas/command';
 import { GameConfigSchema, FloorConfigSchema, ProductionTypeConfigSchema, FloorTypeConfigSchema, LobbyConfigSchema, FloorUnlockConfigSchema } from '../schemas/gameConfig';
-import { GameStateSchema, UnderConstructionSchema, ToolsSchema, StatsSchema, TokensSchema, DailyTaskProgressSchema, DailyTasksSchema, BusinessUpgradesSchema, VehiclesSchema } from '../schemas/gameState';
+import { GameStateSchema, UnderConstructionSchema, ToolsSchema, StatsSchema, TokensSchema, DailyTaskProgressSchema, DailyTasksSchema, BusinessUpgradesSchema, VehiclesSchema, BusinessmanTaskSchema, BusinessmanTaskRewardSchema } from '../schemas/gameState';
 import { WorkerSchema } from '../schemas/worker';
 import { VisitorSchema, VisitorRoleSchema } from '../schemas/visitor';
 
@@ -97,3 +97,10 @@ export interface ShopPackData {
   priceUsd:    number;
   rewards:     ShopRewards;
 }
+
+export type BusinessmanTask        = z.infer<typeof BusinessmanTaskSchema>;
+export type BusinessmanTaskReward  = z.infer<typeof BusinessmanTaskRewardSchema>;
+export type BusinessmanTaskType    = BusinessmanTask['taskType'];
+export type AcceptBusinessmanTaskCommand  = z.infer<typeof AcceptBusinessmanTaskCommandSchema>;
+export type CancelBusinessmanTaskCommand  = z.infer<typeof CancelBusinessmanTaskCommandSchema>;
+export type ClaimBusinessmanTaskCommand   = z.infer<typeof ClaimBusinessmanTaskCommandSchema>;

@@ -253,5 +253,12 @@
     "telescopes":        { "displayName": "Telescopes" },
     "satellites":        { "displayName": "Satellites" },
     "rockets":           { "displayName": "Rockets" }
+  },
+  "tokenColors": {
+    "green": "Green",
+    "blue": "Blue",
+    "yellow": "Yellow",
+    "purple": "Purple",
+    "red": "Red"
   }
 }

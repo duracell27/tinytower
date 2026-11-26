@@ -138,5 +138,29 @@
     "check_in_cta": "Заселити до готелю",
     "deliver_hint": "Відвези гостя на його поверх — ",
     "deliver_cta": "натисни «На поверх»"
+  },
+  "businessmanTask": {
+    "cardTitle": "Завдання від бізнесмена",
+    "accept": "Взяти в роботу",
+    "cancel": "Скасувати",
+    "claim": "Забрати нагороду",
+    "progress": "{{current}} / {{target}}",
+    "types": {
+      "visitorsLifted": "Доставте {{n}} гостей ліфтом",
+      "vipsLifted": "Доставте {{n}} VIP-гостей",
+      "goodsCollected": "Зберіть {{n}} товарів з поверхів",
+      "goodsListed": "Виставте {{n}} товарів на продаж",
+      "goodsBought": "Закупіть {{n}} товарів у магазині",
+      "residentsAdded": "Прийміть {{n}} нових мешканців"
+    },
+    "rewards": {
+      "coins": "+{{amount}} монет",
+      "gems": "+{{amount}} кристалів",
+      "coinBoost": "Монетний буст 50% · 1 год",
+      "xpBoost": "XP буст 50% · 1 год",
+      "xp": "+1% досвіду рівня",
+      "material": "{{count}}× {{tool}}",
+      "token": "{{count}}× токен {{color}}"
+    }
   }
 }

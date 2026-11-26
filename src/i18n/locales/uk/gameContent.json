@@ -253,5 +253,12 @@
     "telescopes":        { "displayName": "Телескопи" },
     "satellites":        { "displayName": "Супутники" },
     "rockets":           { "displayName": "Ракети" }
+  },
+  "tokenColors": {
+    "green": "Зелений",
+    "blue": "Синій",
+    "yellow": "Жовтий",
+    "purple": "Фіолетовий",
+    "red": "Червоний"
   }
 }

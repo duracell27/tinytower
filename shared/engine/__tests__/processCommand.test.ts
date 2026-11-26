@@ -600,7 +600,7 @@ describe('stats tracking', () => {
     const state = makeState({
       balance: 1000,
       workers: [worker],
-      stats: { totalBought: 5, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0 },
+      stats: { totalBought: 5, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0, totalFloorsOpened: 0, totalTokensClaimed: 0 },
     });
     const cmd: Command = { id: 'b1', type: 'buy', floorId: 1, slotIdx: 0, typeId: 'coffee_shop', timestamp: 1000 };
     const result = processCommand(state, cmd, testConfig, 1000);
@@ -618,7 +618,7 @@ describe('stats tracking', () => {
         id: 1,
         productions: [{ typeId: 'coffee_shop', stage: 'DELIVERING', stageStartedAt: 0 }, { typeId: 'bookstore', stage: 'IDLE', stageStartedAt: 0 }],
       }],
-      stats: { totalBought: 0, totalListed: 3, totalCollected: 0, totalPassengersLifted: 0 },
+      stats: { totalBought: 0, totalListed: 3, totalCollected: 0, totalPassengersLifted: 0, totalFloorsOpened: 0, totalTokensClaimed: 0 },
     });
     const cmd: Command = { id: 'l1', type: 'list', floorId: 1, slotIdx: 0, timestamp: 10000 };
     const result = processCommand(state, cmd, testConfig, 10000);
@@ -636,7 +636,7 @@ describe('stats tracking', () => {
         id: 1,
         productions: [{ typeId: 'coffee_shop', stage: 'SELLING', stageStartedAt: 0 }, { typeId: 'bookstore', stage: 'IDLE', stageStartedAt: 0 }],
       }],
-      stats: { totalBought: 0, totalListed: 0, totalCollected: 7, totalPassengersLifted: 0 },
+      stats: { totalBought: 0, totalListed: 0, totalCollected: 7, totalPassengersLifted: 0, totalFloorsOpened: 0, totalTokensClaimed: 0 },
     });
     const cmd: Command = { id: 'c1', type: 'collect', floorId: 1, slotIdx: 0, timestamp: 15000 };
     const result = processCommand(state, cmd, testConfig, 15000);
@@ -650,7 +650,7 @@ describe('stats tracking', () => {
     const state = makeState({
       balance: 0,  // insufficient balance
       workers: [worker],
-      stats: { totalBought: 5, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0 },
+      stats: { totalBought: 5, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0, totalFloorsOpened: 0, totalTokensClaimed: 0 },
     });
     const cmd: Command = { id: 'b2', type: 'buy', floorId: 1, slotIdx: 0, typeId: 'coffee_shop', timestamp: 1000 };
     const result = processCommand(state, cmd, testConfig, 1000);
@@ -1006,7 +1006,7 @@ describe('collect with coinBonusPercent', () => {
       coinBonusPercent: 50,
       xpBonusPercent: 0,
       workers: [worker],
-      stats: { totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0 },
+      stats: { totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0, totalFloorsOpened: 0, totalTokensClaimed: 0 },
       floors: [{
         id: 1,
         productions: [
@@ -1031,7 +1031,7 @@ describe('collect with coinBonusPercent', () => {
       coinBonusPercent: 50,
       xpBonusPercent: 20,
       workers: [worker],
-      stats: { totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0 },
+      stats: { totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0, totalFloorsOpened: 0, totalTokensClaimed: 0 },
       floors: [{
         id: 1,
         productions: [
@@ -1056,7 +1056,7 @@ describe('collect with coinBonusPercent', () => {
       ...createInitialState(testConfig),
       balance: 0,
       workers: [worker],
-      stats: { totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0 },
+      stats: { totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0, totalFloorsOpened: 0, totalTokensClaimed: 0 },
       floors: [{
         id: 1,
         productions: [

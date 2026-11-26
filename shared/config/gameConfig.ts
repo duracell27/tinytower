@@ -539,6 +539,8 @@ export function createInitialState(config: GameConfig): GameState {
       totalListed: 0,
       totalCollected: 0,
       totalPassengersLifted: 0,
+      totalFloorsOpened: 0,
+      totalTokensClaimed: 0,
     },
     coinBonusPercent: 0,
     xpBonusPercent: 0,
@@ -576,5 +578,6 @@ export function createInitialState(config: GameConfig): GameState {
       snapshot: {},
       claimedFinal: false,
     },
+    businessmanTask: null,
   };
 }

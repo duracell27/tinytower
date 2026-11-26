@@ -2,7 +2,7 @@ import { detectOptimisticGrants } from '../detectOptimisticGrants';
 import type { Stats } from '../../../shared/types';
 import type { CategoryProgressState } from '../../../shared/types/achievements';
 
-const base: Stats = { totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0 };
+const base: Stats = { totalBought: 0, totalListed: 0, totalCollected: 0, totalPassengersLifted: 0, totalFloorsOpened: 0, totalTokensClaimed: 0 };
 
 describe('detectOptimisticGrants', () => {
   it('returns [] when no threshold is crossed', () => {

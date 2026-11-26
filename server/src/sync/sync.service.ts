@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { processCommand } from '@shared/engine/processCommand';
 import { computeVehicleBonuses } from '@shared/engine/vehicleUtils';
@@ -412,6 +413,7 @@ export class SyncService {
           totalCollected:        (locked?.totalCollected         ?? player.totalCollected)         + collectCount,
           totalPassengersLifted: (locked?.totalPassengersLifted  ?? player.totalPassengersLifted)  + passengersCount,
           totalTokensClaimed:    (locked?.totalTokensClaimed     ?? player.totalTokensClaimed)     + claimedTokenCount,
+          totalFloorsOpened:     (locked as any)?.totalFloorsOpened ?? (player as any).totalFloorsOpened ?? 0,
         };
         gameState = { ...gameState, stats: finalStats };
 
@@ -572,6 +574,7 @@ export class SyncService {
             floorStars:             gameState.floorStars,
             tutorialProgress:       gameState.tutorialProgress ?? {},
             tutorialTasks:          gameState.tutorialTasks ?? { currentIndex: 0, snapshot: {}, claimedFinal: false },
+            businessmanTask:        gameState.businessmanTask ?? Prisma.JsonNull,
           },
           update: {
             // gems and tokens use increment-by-delta to avoid overwriting concurrent server-side
@@ -626,6 +629,7 @@ export class SyncService {
             floorStars:             gameState.floorStars,
             tutorialProgress:       gameState.tutorialProgress ?? {},
             tutorialTasks:          gameState.tutorialTasks ?? { currentIndex: 0, snapshot: {}, claimedFinal: false },
+            businessmanTask:        gameState.businessmanTask ?? Prisma.JsonNull,
           },
         });
 
@@ -992,6 +996,8 @@ export class SyncService {
         totalListed:           player.totalListed,
         totalCollected:        player.totalCollected        ?? 0,
         totalPassengersLifted: player.totalPassengersLifted ?? 0,
+        totalFloorsOpened:     (player as any).totalFloorsOpened ?? 0,
+        totalTokensClaimed:    player.totalTokensClaimed    ?? 0,
       },
       coinBonusPercent: s?.coinBonusPercent ?? 0,
       xpBonusPercent:   s?.xpBonusPercent   ?? 0,
@@ -1041,6 +1047,7 @@ export class SyncService {
         delivery_truck: s?.vehicleDeliveryTruck ?? 0,
         bus:            s?.vehicleBus           ?? 0,
       },
+      businessmanTask: (s?.businessmanTask ?? null) as import('@shared/types').BusinessmanTask | null,
     };
   }
 }
