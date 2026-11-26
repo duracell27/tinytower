@@ -422,7 +422,7 @@ function handleDeliverAll(
       pendingFloorType: resolved.pendingFloorType,
       female: resolved.female ?? state.lobbyVisitors[i].female,
     };
-    newState = applyVisitorEffect(newState, visitorForEffect, config, playerLevel, now, preWorkerBatch, toolBatch, bonuses);
+    newState = applyVisitorEffect(newState, visitorForEffect, config, playerLevel, now, preWorkerBatch, toolBatch, bonuses, command.businessmanTask);
   }
   // For yesterday's commands don't let the gem counter bleed into today's tracking
   if (now < state.lastDailyReset) {
@@ -753,7 +753,7 @@ function handleFillAndDeliver5x(
         pendingFloorType: resolved.pendingFloorType,
         female: resolved.female ?? newState.lobbyVisitors[i].female,
       };
-      newState = applyVisitorEffect(newState, visitorForEffect, config, playerLevel, command.timestamp, preWorkerBatch, toolBatch, bonuses);
+      newState = applyVisitorEffect(newState, visitorForEffect, config, playerLevel, command.timestamp, preWorkerBatch, toolBatch, bonuses, command.businessmanTask);
     }
 
     if (command.timestamp < state.lastDailyReset) {

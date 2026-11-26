@@ -1171,21 +1171,32 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
 
                 {/* Businessman task card */}
                 {businessmanTask && !onboardingHint && (
-                  <View style={[styles.card, { backgroundColor: theme.surfaceCard }]}>
-                    {/* top row: avatar + title */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                      <Image source={VISITOR_IMAGES.businessman} style={{ width: 48, height: 48, borderRadius: 8 }} />
-                      <LocaleText style={[infoStyles.sectionTitle, { color: theme.text, flex: 1 }]}>{t('businessmanTask.cardTitle')}</LocaleText>
+                  <View style={[styles.bmCard, { backgroundColor: isDark ? theme.surfaceCard : '#FFFBF0', borderColor: 'rgba(232,168,32,0.35)' }]}>
+                    {/* amber accent bar */}
+                    <View style={styles.bmAccentBar} />
+                    {/* dismiss X */}
+                    <Pressable
+                      onPress={cancelBusinessmanTask}
+                      style={({ pressed }) => [styles.bmDismissBtn, { opacity: pressed ? 0.5 : 1 }]}
+                      hitSlop={10}
+                    >
+                      <LocaleText style={[styles.bmDismissIcon, { color: theme.textMuted }]}>✕</LocaleText>
+                    </Pressable>
+                    {/* header row */}
+                    <View style={styles.bmHeaderRow}>
+                      <Image source={VISITOR_IMAGES.businessman} style={styles.bmAvatar} />
+                      <View style={{ flex: 1, paddingRight: 20 }}>
+                        <LocaleText style={[styles.bmTitle, { color: theme.text }]}>{t('businessmanTask.cardTitle')}</LocaleText>
+                        <LocaleText style={[styles.bmDesc, { color: theme.text }]}>
+                          {t(`businessmanTask.types.${businessmanTask.taskType}`, { n: businessmanTask.threshold })}
+                        </LocaleText>
+                      </View>
                     </View>
-                    {/* description */}
-                    <LocaleText style={[styles.dailyTipsLabel, { color: theme.textMuted, marginBottom: 6 }]}>
-                      {t(`businessmanTask.types.${businessmanTask.taskType}`, { n: businessmanTask.threshold })}
-                    </LocaleText>
-                    {/* reward row */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 10 }}>
-                      {businessmanTask.reward.type === 'coins' && <CoinIcon size={14} />}
-                      {businessmanTask.reward.type === 'gems' && <GemIcon size={14} />}
-                      <LocaleText style={[styles.dailyTipsLabel, { color: theme.textMuted }]}>
+                    {/* reward pill */}
+                    <View style={[styles.bmRewardPill, { backgroundColor: isDark ? 'rgba(245,200,66,0.15)' : '#FEF9E7' }]}>
+                      {businessmanTask.reward.type === 'coins' && <CoinIcon size={15} />}
+                      {businessmanTask.reward.type === 'gems' && <GemIcon size={15} />}
+                      <LocaleText style={styles.bmRewardText}>
                         {t(`businessmanTask.rewards.${businessmanTask.reward.type}`, {
                           ...businessmanTask.reward,
                           ...(businessmanTask.reward.type === 'material' ? { tool: t(`tools.${(businessmanTask.reward as any).tool}`) } : {}),
@@ -1207,37 +1218,27 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
 
                     {businessmanTask.status === 'active' && (
                       <>
-                        {/* Progress bar */}
-                        <View style={[styles.progressTrack, { marginBottom: 6 }]}>
+                        {/* progress bar */}
+                        <View style={[styles.bmProgressTrack, { backgroundColor: isDark ? theme.divider : '#EAEDF2' }]}>
                           <LinearGradient
-                            colors={['#72C24F', '#5BA63C']}
+                            colors={isDone ? ['#F5C842', '#D4A012'] : ['#72C24F', '#5BA63C']}
                             start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                             style={[styles.progressFill, { width: `${Math.min(100, Math.round((bmProgress - businessmanTask.progressAtStart) / businessmanTask.threshold * 100))}%` as any }]}
                           />
                         </View>
-                        <LocaleText style={[styles.dailyTipsLabel, { color: theme.textMuted, marginBottom: 10, textAlign: 'center' }]}>
+                        <LocaleText style={[styles.bmProgressLabel, { color: theme.textMuted }]}>
                           {t('businessmanTask.progress', { current: bmProgress - businessmanTask.progressAtStart, target: businessmanTask.threshold })}
                         </LocaleText>
-                        <View style={{ flexDirection: 'row', gap: 8 }}>
-                          {isDone ? (
-                            <Pressable
-                              onPress={claimBusinessmanTask}
-                              style={({ pressed }) => [styles.rewardButton, { flex: 1, opacity: pressed ? 0.8 : 1 }]}
-                            >
-                              <LinearGradient colors={['#F5C842', '#D4A012']} style={[styles.rewardButtonGradient, { flex: 1 }]}>
-                                <LocaleText style={styles.rewardButtonText}>{t('businessmanTask.claim')}</LocaleText>
-                              </LinearGradient>
-                            </Pressable>
-                          ) : (
-                            <View style={[styles.rewardButton, { flex: 1, backgroundColor: theme.divider, justifyContent: 'center', alignItems: 'center', paddingVertical: 12 }]} />
-                          )}
+                        {isDone ? (
                           <Pressable
-                            onPress={cancelBusinessmanTask}
-                            style={({ pressed }) => [styles.rewardButton, { flex: 0, paddingHorizontal: 16, opacity: pressed ? 0.8 : 1, backgroundColor: theme.divider, justifyContent: 'center', alignItems: 'center', paddingVertical: 12 }]}
+                            onPress={claimBusinessmanTask}
+                            style={({ pressed }) => [styles.rewardButton, { opacity: pressed ? 0.8 : 1 }]}
                           >
-                            <LocaleText style={[styles.rewardButtonText, { color: theme.text }]}>{t('businessmanTask.cancel')}</LocaleText>
+                            <LinearGradient colors={['#F5C842', '#D4A012']} style={styles.rewardButtonGradient}>
+                              <LocaleText style={styles.rewardButtonText}>{t('businessmanTask.claim')}</LocaleText>
+                            </LinearGradient>
                           </Pressable>
-                        </View>
+                        ) : null}
                       </>
                     )}
                   </View>
@@ -2376,6 +2377,101 @@ const styles = StyleSheet.create({
     backgroundColor: '#5C2888',
     borderBottomLeftRadius: 13,
     borderBottomRightRadius: 13,
+  },
+
+  /* Businessman Task Card */
+  bmCard: {
+    borderRadius: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    paddingLeft: 18,
+    paddingRight: 14,
+    gap: 10,
+    shadowColor: 'rgba(40,60,90,1)',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.13,
+    shadowRadius: 6,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: 'rgba(40,60,90,0.06)',
+    overflow: 'hidden',
+  },
+  bmAccentBar: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
+    backgroundColor: '#E8A820',
+    borderTopLeftRadius: 16,
+    borderBottomLeftRadius: 16,
+  },
+  bmHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  bmAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 10,
+  },
+  bmTitle: {
+    fontFamily: 'Fredoka_700Bold',
+    fontSize: 15,
+    marginBottom: 2,
+  },
+  bmDesc: {
+    fontFamily: 'Fredoka_600SemiBold',
+    fontSize: 15,
+    lineHeight: 19,
+  },
+  bmRewardPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(232,168,32,0.3)',
+  },
+  bmRewardText: {
+    fontFamily: 'Fredoka_600SemiBold',
+    fontSize: 13,
+    color: '#B8860B',
+  },
+  bmProgressTrack: {
+    height: 10,
+    borderRadius: 5,
+    overflow: 'hidden',
+  },
+  bmProgressLabel: {
+    fontFamily: 'Fredoka_400Regular',
+    fontSize: 12.5,
+    textAlign: 'center',
+    marginTop: -2,
+  },
+  bmDismissBtn: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 2,
+    padding: 4,
+  },
+  bmDismissIcon: {
+    fontFamily: 'Fredoka_400Regular',
+    fontSize: 14,
+  },
+  bmCancelBtn: {
+    alignSelf: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+  },
+  bmCancelText: {
+    fontFamily: 'Fredoka_400Regular',
+    fontSize: 12.5,
   },
 
   /* Daily Tips */

@@ -1,5 +1,7 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { useShallow } from 'zustand/react/shallow';
+import { createMMKV } from 'react-native-mmkv';
 import * as Sentry from '@sentry/react-native';
 import { processCommand } from '../../shared/engine/processCommand';
 import { gameConfig, createInitialState } from '../../shared/config/gameConfig';
@@ -96,6 +98,13 @@ function computeDeliverAllSummary(
 }
 
 const COMMAND_QUEUE_CAP = 10_000;
+
+const _mmkv = createMMKV({ id: 'game-store' });
+const mmkvStorage = createJSONStorage(() => ({
+  getItem: (name: string) => _mmkv.getString(name) ?? null,
+  setItem: (name: string, value: string) => _mmkv.set(name, value),
+  removeItem: (name: string) => _mmkv.remove(name),
+}));
 
 interface PlayerStats {
   playerLevel: number;
@@ -511,7 +520,7 @@ function advanceOnboardingIfStep(
   }
 }
 
-export const useGameStore = create<GameStore>((set, get) => ({
+export const useGameStore = create<GameStore>()(persist((set, get) => ({
   ...createInitialState(gameConfig),
   playerLevel: 1,
   playerXp: 0,
@@ -1130,6 +1139,26 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }
     }
 
+    // Businessman task pre-generation: simulate gem collection across this delivery
+    // to detect when the limit is hit mid-round (second businessman triggers task)
+    let preGeneratedBusinessmanTaskDeliverAll: import('../../shared/types').BusinessmanTask | undefined;
+    if (!state.businessmanTask) {
+      const vehicleBonuses = computeVehicleBonuses(state.vehicles);
+      const gemLimit = gameConfig.lobbyConfig.dailyGemLimitBase + state.playerLevel
+        + (vehicleBonuses.extraGemExchangeLimit ?? 0) + state.cityElevatorDiamondBonus;
+      let simGems = state.dailyGemsCollected;
+      for (const resolved of resolvedVisitors) {
+        if (resolved.role === 'businessman') {
+          if (simGems < gemLimit) {
+            simGems++;
+          } else {
+            preGeneratedBusinessmanTaskDeliverAll = generateBusinessmanTask(state.playerLevel, state.floors.length, Math.random);
+            break;
+          }
+        }
+      }
+    }
+
     const visitorIdsToTrack = state.lobbyVisitors.map((v) => v.id);
     executeCommand(get, set, {
       id: uuid(),
@@ -1140,6 +1169,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       deliveredVisitorIds: visitorIdsToTrack,
       ...(preGeneratedWorkers.length > 0 && { preGeneratedWorkers }),
       ...(vipGuestWorkerBatches.length > 0 && { vipGuestWorkerBatches }),
+      ...(preGeneratedBusinessmanTaskDeliverAll && { businessmanTask: preGeneratedBusinessmanTaskDeliverAll }),
     });
     if (visitorIdsToTrack.length > 0) {
       set((cur) => ({
@@ -1306,8 +1336,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
       // Track gem collection for next round's role generation
       for (const resolved of resolvedVisitors) {
-        if (resolved.role === 'businessman' && simDailyGemsCollected < gemLimit) {
-          simDailyGemsCollected++;
+        if (resolved.role === 'businessman') {
+          if (simDailyGemsCollected < gemLimit) {
+            simDailyGemsCollected++;
+          }
         }
       }
 
@@ -1326,11 +1358,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }
     }
 
+    // Generate businessman task if gem limit is exhausted and a businessman appears in any round
+    let preGeneratedBusinessmanTask5x: import('../../shared/types').BusinessmanTask | undefined;
+    if (!state.businessmanTask && simDailyGemsCollected >= gemLimit) {
+      const hasBusinessman = rounds.some((r) => r.resolvedVisitors.some((v: { role: string }) => v.role === 'businessman'));
+      if (hasBusinessman) {
+        preGeneratedBusinessmanTask5x = generateBusinessmanTask(state.playerLevel, state.floors.length, Math.random);
+      }
+    }
+
     executeCommand(get, set, {
       id: uuid(),
       type: 'fill_and_deliver_5x',
       timestamp: now,
       rounds,
+      ...(preGeneratedBusinessmanTask5x && { businessmanTask: preGeneratedBusinessmanTask5x }),
     });
 
     const summary = computeDeliverAllSummary(
@@ -1881,7 +1923,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       businessmanTask: (() => {
         let bt = serverState.businessmanTask ?? null;
         for (const cmd of pendingQueue) {
-          if (cmd.type === 'collect_tip' && (cmd as any).businessmanTask && !bt) {
+          if ((cmd.type === 'collect_tip' || cmd.type === 'deliver_all' || cmd.type === 'fill_and_deliver_5x') && (cmd as any).businessmanTask && !bt) {
             bt = { ...(cmd as any).businessmanTask, status: 'available' };
           } else if (cmd.type === 'accept_businessman_task' && bt?.status === 'available') {
             bt = { ...bt, status: 'active' };
@@ -1982,6 +2024,48 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   clearFailedCommandLog: () => set({ failedCommandLog: [] }),
+}), {
+  name: 'game-store',
+  storage: mmkvStorage,
+  partialize: (s) => ({
+    balance: s.balance,
+    gems: s.gems,
+    floors: s.floors,
+    workers: s.workers,
+    tools: s.tools,
+    tokens: s.tokens,
+    businessUpgrades: s.businessUpgrades,
+    lobbyVisitors: s.lobbyVisitors,
+    nextVisitorAt: s.nextVisitorAt,
+    elevatorFloor: s.elevatorFloor,
+    elevatorLevel: s.elevatorLevel,
+    lobbyCapacity: s.lobbyCapacity,
+    hotelCapacity: s.hotelCapacity,
+    warehouseLevel: s.warehouseLevel,
+    floorStars: s.floorStars,
+    commandQueue: s.commandQueue,
+    stats: s.stats,
+    dailyGemsCollected: s.dailyGemsCollected,
+    lastDailyReset: s.lastDailyReset,
+    dailyTips: s.dailyTips,
+    dailyTipsStage1Claimed: s.dailyTipsStage1Claimed,
+    dailyTipsStage2Claimed: s.dailyTipsStage2Claimed,
+    dailyFillLobbyUses: s.dailyFillLobbyUses,
+    dailyTasks: s.dailyTasks,
+    tutorialProgress: s.tutorialProgress,
+    tutorialTasks: s.tutorialTasks,
+    businessmanTask: s.businessmanTask,
+    openedFloorTypes: s.openedFloorTypes,
+    underConstruction: s.underConstruction,
+    coinBoostPercent: s.coinBoostPercent,
+    xpBoostPercent: s.xpBoostPercent,
+    coinBoostExpiresAt: s.coinBoostExpiresAt,
+    xpBoostExpiresAt: s.xpBoostExpiresAt,
+    vehicles: s.vehicles,
+    playerLevel: s.playerLevel,
+    playerXp: s.playerXp,
+    lastAckCursor: s.lastAckCursor,
+  }),
 }));
 
 export function useBalance(): number {

@@ -144,6 +144,7 @@ export const DeliverAllCommandSchema = TimestampedBaseSchema.extend({
   vipGuestWorkerBatches: z.array(z.array(WorkerDataSchema)).optional(),
   resolvedVisitors: z.array(ResolvedVisitorSchema).optional(),
   deliveredVisitorIds: z.array(z.string()).optional(),
+  businessmanTask: BusinessmanTaskSchema.optional(),
 });
 
 export const UpgradeElevatorCommandSchema = TimestampedBaseSchema.extend({
@@ -202,6 +203,7 @@ const FillAndDeliver5xRoundSchema = z.object({
 export const FillAndDeliver5xCommandSchema = TimestampedBaseSchema.extend({
   type: z.literal('fill_and_deliver_5x'),
   rounds: z.array(FillAndDeliver5xRoundSchema),
+  businessmanTask: BusinessmanTaskSchema.optional(),
 });
 
 export const BuyFloorCommandSchema = TimestampedBaseSchema.extend({
