@@ -2027,6 +2027,11 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
 }), {
   name: 'game-store',
   storage: mmkvStorage,
+  version: 1,
+  migrate: (persisted: any, fromVersion: number) => {
+    // v0 → v1: initial versioning, no structural changes needed
+    return persisted;
+  },
   partialize: (s) => ({
     balance: s.balance,
     gems: s.gems,
