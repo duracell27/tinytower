@@ -122,7 +122,8 @@ model PlayerState {
   floorStars             Json    @default("{}")
   tutorialProgress       Json    @default("{}")
   tutorialTasks          Json    @default("{}")
-  businessmanTask        Json?
+  businessmanTask              Json?
+  businessmanTaskCooldownUntil BigInt  @default(0)
   warehouseLevel         Int     @default(0)
   vehicleTaxi          Int     @default(0)
   vehicleForklift      Int     @default(0)

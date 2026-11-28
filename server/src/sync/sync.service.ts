@@ -574,7 +574,8 @@ export class SyncService {
             floorStars:             gameState.floorStars,
             tutorialProgress:       gameState.tutorialProgress ?? {},
             tutorialTasks:          gameState.tutorialTasks ?? { currentIndex: 0, snapshot: {}, claimedFinal: false },
-            businessmanTask:        gameState.businessmanTask ?? Prisma.JsonNull,
+            businessmanTask:              gameState.businessmanTask ?? Prisma.JsonNull,
+            businessmanTaskCooldownUntil: BigInt(gameState.businessmanTaskCooldownUntil ?? 0),
           },
           update: {
             // gems and tokens use increment-by-delta to avoid overwriting concurrent server-side
@@ -629,7 +630,8 @@ export class SyncService {
             floorStars:             gameState.floorStars,
             tutorialProgress:       gameState.tutorialProgress ?? {},
             tutorialTasks:          gameState.tutorialTasks ?? { currentIndex: 0, snapshot: {}, claimedFinal: false },
-            businessmanTask:        gameState.businessmanTask ?? Prisma.JsonNull,
+            businessmanTask:              gameState.businessmanTask ?? Prisma.JsonNull,
+            businessmanTaskCooldownUntil: BigInt(gameState.businessmanTaskCooldownUntil ?? 0),
           },
         });
 
@@ -1048,6 +1050,7 @@ export class SyncService {
         bus:            s?.vehicleBus           ?? 0,
       },
       businessmanTask: (s?.businessmanTask ?? null) as import('@shared/types').BusinessmanTask | null,
+      businessmanTaskCooldownUntil: Number(s?.businessmanTaskCooldownUntil ?? 0),
     };
   }
 }
