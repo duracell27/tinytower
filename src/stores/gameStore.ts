@@ -1,7 +1,5 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
 import { useShallow } from 'zustand/react/shallow';
-import { createMMKV } from 'react-native-mmkv';
 import * as Sentry from '@sentry/react-native';
 import { processCommand } from '../../shared/engine/processCommand';
 import { gameConfig, createInitialState } from '../../shared/config/gameConfig';
@@ -99,12 +97,6 @@ function computeDeliverAllSummary(
 
 const COMMAND_QUEUE_CAP = 10_000;
 
-const _mmkv = createMMKV({ id: 'game-store' });
-const mmkvStorage = createJSONStorage(() => ({
-  getItem: (name: string) => _mmkv.getString(name) ?? null,
-  setItem: (name: string, value: string) => _mmkv.set(name, value),
-  removeItem: (name: string) => _mmkv.remove(name),
-}));
 
 interface PlayerStats {
   playerLevel: number;
@@ -343,7 +335,7 @@ function executeCommand(
     tools, underConstruction, openedFloorTypes, stats, dailyFillLobbyUses,
     coinBonusPercent, xpBonusPercent, coinBoostPercent, xpBoostPercent, coinBoostExpiresAt, xpBoostExpiresAt,
     tokens, businessUpgrades, vehicles, dailyTasks, floorStars, warehouseLevel,
-    tutorialProgress, tutorialTasks, businessmanTask,
+    tutorialProgress, tutorialTasks, businessmanTask, businessmanTaskCooldownUntil,
   } = store;
   let gameState: GameState = {
     balance, gems, floors, commandQueue, workers, hotelCapacity,
@@ -355,6 +347,7 @@ function executeCommand(
     warehouseLevel: warehouseLevel ?? 0,
     tutorialProgress, tutorialTasks,
     businessmanTask: businessmanTask ?? null,
+    businessmanTaskCooldownUntil: businessmanTaskCooldownUntil ?? 0,
   };
   // Use real wall-clock time so daily reset fires even when spawn_visitor
   // timestamps are from yesterday (catch-up cadence).
@@ -491,6 +484,7 @@ function executeCommand(
     tutorialProgress: result.state.tutorialProgress,
     tutorialTasks: result.state.tutorialTasks,
     businessmanTask: result.state.businessmanTask ?? null,
+    businessmanTaskCooldownUntil: result.state.businessmanTaskCooldownUntil ?? 0,
     coinBoostPercent:   result.state.coinBoostPercent   ?? 0,
     xpBoostPercent:     result.state.xpBoostPercent     ?? 0,
     coinBoostExpiresAt: result.state.coinBoostExpiresAt ?? 0,
@@ -520,7 +514,7 @@ function advanceOnboardingIfStep(
   }
 }
 
-export const useGameStore = create<GameStore>()(persist((set, get) => ({
+export const useGameStore = create<GameStore>()((set, get) => ({
   ...createInitialState(gameConfig),
   playerLevel: 1,
   playerXp: 0,
@@ -1026,7 +1020,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
       const gemLimit = gameConfig.lobbyConfig.dailyGemLimitBase + state.playerLevel
         + (vehicleBonuses.extraGemExchangeLimit ?? 0) + state.cityElevatorDiamondBonus;
       const gemsRemaining = gemLimit - state.dailyGemsCollected;
-      if (gemsRemaining <= 0 && !state.businessmanTask) {
+      if (gemsRemaining <= 0 && !state.businessmanTask && clock.now() >= (state.businessmanTaskCooldownUntil ?? 0)) {
         preGeneratedBusinessmanTask = generateBusinessmanTask(state.playerLevel, state.floors.length, Math.random);
       }
     }
@@ -1142,7 +1136,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     // Businessman task pre-generation: simulate gem collection across this delivery
     // to detect when the limit is hit mid-round (second businessman triggers task)
     let preGeneratedBusinessmanTaskDeliverAll: import('../../shared/types').BusinessmanTask | undefined;
-    if (!state.businessmanTask) {
+    if (!state.businessmanTask && now >= (state.businessmanTaskCooldownUntil ?? 0)) {
       const vehicleBonuses = computeVehicleBonuses(state.vehicles);
       const gemLimit = gameConfig.lobbyConfig.dailyGemLimitBase + state.playerLevel
         + (vehicleBonuses.extraGemExchangeLimit ?? 0) + state.cityElevatorDiamondBonus;
@@ -1360,7 +1354,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
 
     // Generate businessman task if gem limit is exhausted and a businessman appears in any round
     let preGeneratedBusinessmanTask5x: import('../../shared/types').BusinessmanTask | undefined;
-    if (!state.businessmanTask && simDailyGemsCollected >= gemLimit) {
+    if (!state.businessmanTask && simDailyGemsCollected >= gemLimit && now >= (state.businessmanTaskCooldownUntil ?? 0)) {
       const hasBusinessman = rounds.some((r) => r.resolvedVisitors.some((v: { role: string }) => v.role === 'businessman'));
       if (hasBusinessman) {
         preGeneratedBusinessmanTask5x = generateBusinessmanTask(state.playerLevel, state.floors.length, Math.random);
@@ -1424,8 +1418,11 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
 
   buyAllDailyGems: () => {
     const state = get();
+    const now = clock.now();
+    const resetPending = state.lastDailyReset > 0 && now >= state.lastDailyReset + 24 * 60 * 60 * 1000;
+    const effectiveDailyGemsCollected = resetPending ? 0 : state.dailyGemsCollected;
     const gemLimit = gameConfig.lobbyConfig.dailyGemLimitBase + state.playerLevel + computeVehicleBonuses(state.vehicles).extraGemExchangeLimit + state.cityElevatorDiamondBonus;
-    const gemsRemaining = gemLimit - state.dailyGemsCollected;
+    const gemsRemaining = gemLimit - effectiveDailyGemsCollected;
     if (gemsRemaining <= 0) return;
     const cost = calculateBuyDailyGemsCost(gemsRemaining, state.playerLevel);
     if (state.balance < cost) {
@@ -1634,6 +1631,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     tutorialProgress: state.tutorialProgress ?? { coinsCollected: 0, visitorsLifted: 0, workersHired: 0, floorsBuilt: 0, dailyTasksClaimed: 0, elevatorUpgraded: 0, lobbyUpgraded: 0, floorUpgraded: 0, inviteSent: 0, businessUpgraded: 0 },
     tutorialTasks: state.tutorialTasks ?? { currentIndex: 0, snapshot: {}, claimedFinal: false },
     businessmanTask: state.businessmanTask ?? null,
+    businessmanTaskCooldownUntil: state.businessmanTaskCooldownUntil ?? 0,
   }),
 
   reconcile: (serverState, newVersion, ackCursor, acceptedIds, sentIds, playerLevel, playerXp, failedIds = new Set<string>()) => set((cur) => {
@@ -1921,7 +1919,25 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
       tutorialProgress: serverState.tutorialProgress ?? cur.tutorialProgress,
       tutorialTasks: serverState.tutorialTasks ?? cur.tutorialTasks,
       businessmanTask: (() => {
-        let bt = serverState.businessmanTask ?? null;
+        // If the client has an active task and it was NOT explicitly ended by an
+        // acknowledged command, preserve it even if the server has a different task.
+        // This protects offline progress from being wiped by reconcile divergence.
+        const wasExplicitlyEnded = cur.commandQueue.some(
+          (cmd) => acceptedIds.has(cmd.id) &&
+            (cmd.type === 'cancel_businessman_task' || cmd.type === 'claim_businessman_task'),
+        );
+        let bt: typeof serverState.businessmanTask | null;
+        if (!wasExplicitlyEnded && cur.businessmanTask?.status === 'active') {
+          const clientTask = cur.businessmanTask;
+          const serverTask = serverState.businessmanTask;
+          // If server has the same task type+threshold, use server's (correct progressAtStart).
+          // Otherwise keep the client's active task.
+          bt = (serverTask && serverTask.taskType === clientTask.taskType && serverTask.threshold === clientTask.threshold)
+            ? serverTask
+            : clientTask;
+        } else {
+          bt = serverState.businessmanTask ?? null;
+        }
         for (const cmd of pendingQueue) {
           if ((cmd.type === 'collect_tip' || cmd.type === 'deliver_all' || cmd.type === 'fill_and_deliver_5x') && (cmd as any).businessmanTask && !bt) {
             bt = { ...(cmd as any).businessmanTask, status: 'available' };
@@ -1935,6 +1951,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
         }
         return bt;
       })(),
+      businessmanTaskCooldownUntil: serverState.businessmanTaskCooldownUntil ?? cur.businessmanTaskCooldownUntil ?? 0,
       locallyGrantedAchievements: new Set<string>(),
       // If the server rejected any deliver_all commands, log them and show the
       // existing InsufficientResourcesModal when the failure is clearly gem-related
@@ -2024,53 +2041,6 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   },
 
   clearFailedCommandLog: () => set({ failedCommandLog: [] }),
-}), {
-  name: 'game-store',
-  storage: mmkvStorage,
-  version: 1,
-  migrate: (persisted: any, fromVersion: number) => {
-    // v0 → v1: initial versioning, no structural changes needed
-    return persisted;
-  },
-  partialize: (s) => ({
-    balance: s.balance,
-    gems: s.gems,
-    floors: s.floors,
-    workers: s.workers,
-    tools: s.tools,
-    tokens: s.tokens,
-    businessUpgrades: s.businessUpgrades,
-    lobbyVisitors: s.lobbyVisitors,
-    nextVisitorAt: s.nextVisitorAt,
-    elevatorFloor: s.elevatorFloor,
-    elevatorLevel: s.elevatorLevel,
-    lobbyCapacity: s.lobbyCapacity,
-    hotelCapacity: s.hotelCapacity,
-    warehouseLevel: s.warehouseLevel,
-    floorStars: s.floorStars,
-    commandQueue: s.commandQueue,
-    stats: s.stats,
-    dailyGemsCollected: s.dailyGemsCollected,
-    lastDailyReset: s.lastDailyReset,
-    dailyTips: s.dailyTips,
-    dailyTipsStage1Claimed: s.dailyTipsStage1Claimed,
-    dailyTipsStage2Claimed: s.dailyTipsStage2Claimed,
-    dailyFillLobbyUses: s.dailyFillLobbyUses,
-    dailyTasks: s.dailyTasks,
-    tutorialProgress: s.tutorialProgress,
-    tutorialTasks: s.tutorialTasks,
-    businessmanTask: s.businessmanTask,
-    openedFloorTypes: s.openedFloorTypes,
-    underConstruction: s.underConstruction,
-    coinBoostPercent: s.coinBoostPercent,
-    xpBoostPercent: s.xpBoostPercent,
-    coinBoostExpiresAt: s.coinBoostExpiresAt,
-    xpBoostExpiresAt: s.xpBoostExpiresAt,
-    vehicles: s.vehicles,
-    playerLevel: s.playerLevel,
-    playerXp: s.playerXp,
-    lastAckCursor: s.lastAckCursor,
-  }),
 }));
 
 export function useBalance(): number {

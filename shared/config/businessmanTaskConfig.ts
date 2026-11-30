@@ -1,5 +1,7 @@
 import type { GameState, BusinessmanTask, BusinessmanTaskType, BusinessmanTaskReward, ToolKey, TokenColor } from '../types';
 
+export const BUSINESSMAN_TASK_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour
+
 // Task type array — order is significant (index 0 = visitorsLifted)
 const TASK_TYPES: BusinessmanTaskType[] = [
   'visitorsLifted',
@@ -85,9 +87,18 @@ export function generateBusinessmanTask(
   const rewardIndex = Math.min(Math.floor(rand() * rewardPool.length), rewardPool.length - 1);
   const rewardType = rewardPool[rewardIndex];
 
+  const COIN_MULTIPLIERS: Record<BusinessmanTaskType, number> = {
+    visitorsLifted: 8,
+    vipsLifted:     40,
+    goodsCollected: 12,
+    goodsListed:    12,
+    goodsBought:    18,
+    residentsAdded: 40,
+  };
+
   let reward: BusinessmanTaskReward;
   if (rewardType === 'coins') {
-    reward = { type: 'coins', amount: threshold * 15 * playerLevel };
+    reward = { type: 'coins', amount: threshold * COIN_MULTIPLIERS[taskType] * playerLevel };
   } else if (rewardType === 'gems') {
     reward = { type: 'gems', amount: variantIndex + 1 };
   } else if (rewardType === 'coinBoost') {
@@ -145,7 +156,15 @@ export function isValidBusinessmanTask(
   } else if (reward.type === 'token') {
     if (reward.count < 1 || reward.count > 3) return false;
   } else if (reward.type === 'coins') {
-    const expected = task.threshold * 15 * playerLevel;
+    const multipliers: Record<BusinessmanTaskType, number> = {
+      visitorsLifted: 8,
+      vipsLifted:     40,
+      goodsCollected: 12,
+      goodsListed:    12,
+      goodsBought:    18,
+      residentsAdded: 40,
+    };
+    const expected = task.threshold * multipliers[task.taskType] * playerLevel;
     if (reward.amount !== expected) return false;
   }
 

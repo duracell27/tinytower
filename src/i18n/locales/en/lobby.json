@@ -33,8 +33,11 @@
     "subtitle": "New visitors will arrive soon"
   },
   "lifter": {
-    "greeting": "Hi! I can deliver guests 5 times",
-    "greetingX15": "Special offer! Deliver guests 15 times",
+    "label": "Auto-Lifter",
+    "labelX15": "Special Offer",
+    "greeting": "Deliver guests by elevator 5 times",
+    "greetingX15": "Deliver guests by elevator 15 times",
+    "costLabel": "Cost",
     "buttonLabel": "Deliver × {{count}} for"
   },
   "actions": {
@@ -123,7 +126,11 @@
       "tipsTitle": "Daily Tips",
       "tipsText": "Every coin tip you collect counts toward your daily tip goal. Reach the two milestones to earn gem rewards.",
       "deliverAllTitle": "Deliver All",
-      "deliverAllText": "Spend 1 gem to instantly deliver all waiting visitors at once — great when the lobby is packed."
+      "deliverAllText": "Spend 1 gem to instantly deliver all waiting visitors at once — great when the lobby is packed.",
+      "businessmanTaskTitle": "Businessman Task",
+      "businessmanTaskText": "Once your daily gem limit is reached, businessmen start offering tasks. Complete the goal and claim your reward. After completing or cancelling a task, the next one becomes available in one hour.",
+      "lifterTitle": "Auto-Lifter",
+      "lifterText": "The Auto-Lifter instantly delivers all queued visitors for gems. Use it often enough and a 15-trip offer appears."
     }
   },
   "inlineReward": {
@@ -141,17 +148,25 @@
   },
   "businessmanTask": {
     "cardTitle": "Task from the Businessman",
+    "cooldownLabel": "New businessman task in",
+    "cooldownHours": "{{h}}h {{m}}min",
+    "cooldownMins": "{{m}}min",
     "accept": "Accept Task",
     "cancel": "Cancel",
+    "cancelConfirmTitle": "Cancel task?",
+    "cancelConfirmMessage": "Your progress will be lost. A new task will appear in one hour.",
+    "cancelConfirmYes": "Cancel task",
+    "cancelConfirmNo": "Keep it",
     "claim": "Claim Reward",
     "progress": "{{current}} / {{target}}",
+    "rewardLabel": "Reward",
     "types": {
-      "visitorsLifted": "Lift {{n}} guests by elevator",
+      "visitorsLifted": "Lift {{n}} guests in the lobby",
       "vipsLifted": "Lift {{n}} VIP guests",
-      "goodsCollected": "Collect {{n}} goods from floors",
-      "goodsListed": "List {{n}} goods for sale",
-      "goodsBought": "Buy {{n}} goods from the shop",
-      "residentsAdded": "Add {{n}} new residents"
+      "goodsCollected": "Collect revenue from {{n}} floors",
+      "goodsListed": "List goods for sale on {{n}} floors",
+      "goodsBought": "Buy goods for {{n}} floors",
+      "residentsAdded": "Add {{n}} new residents to the hotel"
     },
     "rewards": {
       "coins": "+{{amount}} coins",

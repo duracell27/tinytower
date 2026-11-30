@@ -380,7 +380,7 @@ const rawConfig = {
     dailyTipsStage2Reward: 3,
     dailyGemLimitBase: 10,
     guestTipBase: 3,
-    businessmanFallbackBase: 10,
+    businessmanFallbackBase: 5,
     deliverySpeedBonus: 0.05,
     sellSpeedBonus: 0.05,
     elevatorUpgradeBaseCost: 3,
@@ -579,5 +579,6 @@ export function createInitialState(config: GameConfig): GameState {
       claimedFinal: false,
     },
     businessmanTask: null,
+    businessmanTaskCooldownUntil: 0,
   };
 }

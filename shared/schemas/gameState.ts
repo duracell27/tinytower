@@ -156,4 +156,5 @@ export const GameStateSchema = z.object({
   }),
   tutorialTasks: TutorialTasksSchema.default({ currentIndex: 0, snapshot: {}, claimedFinal: false }),
   businessmanTask: BusinessmanTaskSchema.nullable().optional().default(null),
+  businessmanTaskCooldownUntil: z.number().optional().default(0),
 });

@@ -8,6 +8,7 @@ import {
   Modal,
   StyleSheet,
   Dimensions,
+  Alert,
 } from 'react-native';
 import LocaleText from './LocaleText';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -51,6 +52,23 @@ type InlineRewardPayload =
   | { kind: 'vip_fill'; count: number }
   | { kind: 'tool'; tool: ToolKey }
   | { kind: 'warehouse_full' };
+
+const TASK_TYPE_ICONS: Record<string, ReturnType<typeof require>> = {
+  visitorsLifted: require('../../assets/img/daily/dailytransporter.png'),
+  vipsLifted:     require('../../assets/img/daily/dailyvip_transporte.png'),
+  goodsCollected: require('../../assets/img/daily/dailymoney_collector.png'),
+  goodsListed:    require('../../assets/img/daily/dailygoods_to_sell.png'),
+  goodsBought:    require('../../assets/img/daily/dailywholesale.png'),
+  residentsAdded: require('../../assets/img/daily/dailynew_residents.png'),
+};
+
+const TOKEN_IMAGES: Record<string, ReturnType<typeof require>> = {
+  green:  require('../../assets/img/tokens/tokenGreen.png'),
+  blue:   require('../../assets/img/tokens/tokenBlue.png'),
+  yellow: require('../../assets/img/tokens/tokenYellow.png'),
+  purple: require('../../assets/img/tokens/tokenViolet.png'),
+  red:    require('../../assets/img/tokens/tokenRed.png'),
+};
 
 const TOOL_IMAGES: Record<ToolKey, ReturnType<typeof require>> = {
   briks:  require('../../assets/img/tools/briks.png'),
@@ -439,6 +457,7 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
   const cityElevatorDiamondBonus = useGameStore((s) => s.cityElevatorDiamondBonus);
   const dailyTasks = useGameStore((s) => s.dailyTasks);
   const businessmanTask = useGameStore((s) => s.businessmanTask);
+  const businessmanTaskCooldownUntil = useGameStore((s) => s.businessmanTaskCooldownUntil ?? 0);
   const acceptBusinessmanTask  = useGameStore((s) => s.acceptBusinessmanTask);
   const cancelBusinessmanTask  = useGameStore((s) => s.cancelBusinessmanTask);
   const claimBusinessmanTask   = useGameStore((s) => s.claimBusinessmanTask);
@@ -1127,7 +1146,11 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                     : ['#A05CC8', '#7B3FA8'];
                   const btnShadow = isX15 ? '#B8880F' : '#5C2888';
                   return (
-                    <View style={[styles.lifterCard, { backgroundColor: theme.surfaceCard }]}>
+                    <View style={[styles.lifterCard, {
+                      backgroundColor: isDark ? theme.surfaceCard : (isX15 ? '#FFFBF0' : '#F7F3FF'),
+                      borderColor: isX15 ? 'rgba(232,168,32,0.35)' : 'rgba(160,92,200,0.35)',
+                    }]}>
+                      <View style={[styles.lifterAccentBar, { backgroundColor: isX15 ? '#E8A820' : '#8A4AB8' }]} />
                       <View style={styles.lifterTopRow}>
                         <Image
                           source={require('../../assets/img/lift/visitor.png')}
@@ -1169,33 +1192,73 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                   );
                 })()}
 
+                {/* Deliver all button */}
+                {lobbyVisitors.length > 0 && !onboardingHint && (
+                  <Pressable
+                    onPress={() => {
+                      if (gems < 1) {
+                        showInsufficientResources({ currency: 'gems', need: 1, have: gems });
+                        return;
+                      }
+                      suppressNewWorkerPopup.current = true;
+                      deliverAll();
+                      suppressNewWorkerPopup.current = false;
+                    }}
+                    style={({ pressed }) => [styles.deliverAllCard, { backgroundColor: theme.surfaceCard}, pressed && { opacity: 0.8 }]}
+                  >
+                    <PeopleGroupIcon size={20} color={isDark ? theme.textMuted : '#5A6478'} />
+                    <LocaleText style={[styles.deliverAllText, { color: theme.text }]}>{t('actions.deliverAll')}</LocaleText>
+                    <GemIcon size={14} />
+                    <LocaleText style={styles.deliverAllGemText}>1</LocaleText>
+                  </Pressable>
+                )}
+
+
                 {/* Businessman task card */}
                 {businessmanTask && !onboardingHint && (
                   <View style={[styles.bmCard, { backgroundColor: isDark ? theme.surfaceCard : '#FFFBF0', borderColor: 'rgba(232,168,32,0.35)' }]}>
                     {/* amber accent bar */}
                     <View style={styles.bmAccentBar} />
-                    {/* dismiss X */}
+                    {/* dismiss button - circle style like lobby panel */}
                     <Pressable
-                      onPress={cancelBusinessmanTask}
+                      onPress={() => {
+                        Alert.alert(
+                          t('businessmanTask.cancelConfirmTitle'),
+                          t('businessmanTask.cancelConfirmMessage'),
+                          [
+                            { text: t('businessmanTask.cancelConfirmNo'), style: 'cancel' },
+                            { text: t('businessmanTask.cancelConfirmYes'), style: 'destructive', onPress: cancelBusinessmanTask },
+                          ],
+                        );
+                      }}
                       style={({ pressed }) => [styles.bmDismissBtn, { opacity: pressed ? 0.5 : 1 }]}
-                      hitSlop={10}
+                      hitSlop={8}
                     >
-                      <LocaleText style={[styles.bmDismissIcon, { color: theme.textMuted }]}>✕</LocaleText>
+                      <View style={[styles.bmDismissCircle, { backgroundColor: isDark ? 'rgba(245,200,66,0.12)' : 'rgba(232,168,32,0.12)' }]}>
+                        <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
+                          <Path d="M18 6L6 18M6 6l12 12" stroke={isDark ? '#fff' : '#3C4658'} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+                        </Svg>
+                      </View>
                     </Pressable>
-                    {/* header row */}
+                    {/* header row - avatar + title centered */}
                     <View style={styles.bmHeaderRow}>
                       <Image source={VISITOR_IMAGES.businessman} style={styles.bmAvatar} />
-                      <View style={{ flex: 1, paddingRight: 20 }}>
-                        <LocaleText style={[styles.bmTitle, { color: theme.text }]}>{t('businessmanTask.cardTitle')}</LocaleText>
-                        <LocaleText style={[styles.bmDesc, { color: theme.text }]}>
-                          {t(`businessmanTask.types.${businessmanTask.taskType}`, { n: businessmanTask.threshold })}
-                        </LocaleText>
-                      </View>
+                      <LocaleText style={styles.bmTitle}>{t('businessmanTask.cardTitle')}</LocaleText>
                     </View>
-                    {/* reward pill */}
-                    <View style={[styles.bmRewardPill, { backgroundColor: isDark ? 'rgba(245,200,66,0.15)' : '#FEF9E7' }]}>
+                    {/* task desc - centered */}
+                    <LocaleText style={[styles.bmDesc, { color: theme.text }]}>
+                      {t(`businessmanTask.types.${businessmanTask.taskType}`, { n: businessmanTask.threshold })}
+                    </LocaleText>
+                    {/* reward label + pill - centered */}
+                    <LocaleText style={styles.bmRewardLabel}>{t('businessmanTask.rewardLabel')}</LocaleText>
+                    <View style={[styles.bmRewardPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF' }]}>
                       {businessmanTask.reward.type === 'coins' && <CoinIcon size={15} />}
                       {businessmanTask.reward.type === 'gems' && <GemIcon size={15} />}
+                      {businessmanTask.reward.type === 'coinBoost' && <Image source={require('../../assets/img/MarketingIcon.png')} style={{ width: 16, height: 16 }} contentFit="contain" />}
+                      {businessmanTask.reward.type === 'xpBoost' && <Image source={require('../../assets/img/PRIcon.png')} style={{ width: 16, height: 16 }} contentFit="contain" />}
+                      {businessmanTask.reward.type === 'xp' && <Image source={require('../../assets/img/xpIcon.png')} style={{ width: 16, height: 16 }} contentFit="contain" />}
+                      {businessmanTask.reward.type === 'material' && <Image source={TOOL_IMAGES[(businessmanTask.reward as any).tool as ToolKey]} style={{ width: 16, height: 16 }} contentFit="contain" />}
+                      {businessmanTask.reward.type === 'token' && <Image source={TOKEN_IMAGES[(businessmanTask.reward as any).color] ?? TOKEN_IMAGES.green} style={{ width: 16, height: 16 }} contentFit="contain" />}
                       <LocaleText style={styles.bmRewardText}>
                         {t(`businessmanTask.rewards.${businessmanTask.reward.type}`, {
                           ...businessmanTask.reward,
@@ -1242,27 +1305,6 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                       </>
                     )}
                   </View>
-                )}
-
-                {/* Deliver all button */}
-                {lobbyVisitors.length > 0 && !onboardingHint && (
-                  <Pressable
-                    onPress={() => {
-                      if (gems < 1) {
-                        showInsufficientResources({ currency: 'gems', need: 1, have: gems });
-                        return;
-                      }
-                      suppressNewWorkerPopup.current = true;
-                      deliverAll();
-                      suppressNewWorkerPopup.current = false;
-                    }}
-                    style={({ pressed }) => [styles.deliverAllCard, { backgroundColor: theme.surfaceCard}, pressed && { opacity: 0.8 }]}
-                  >
-                    <PeopleGroupIcon size={20} color={isDark ? theme.textMuted : '#5A6478'} />
-                    <LocaleText style={[styles.deliverAllText, { color: theme.text }]}>{t('actions.deliverAll')}</LocaleText>
-                    <GemIcon size={14} />
-                    <LocaleText style={styles.deliverAllGemText}>1</LocaleText>
-                  </Pressable>
                 )}
 
                 {/* Daily tips card */}
@@ -1546,6 +1588,22 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                 </View>
               </>
             )}
+
+            {/* Businessman task cooldown — bottom of scroll */}
+            {!businessmanTask && !onboardingHint && now < businessmanTaskCooldownUntil && (() => {
+              const msLeft = businessmanTaskCooldownUntil - now;
+              const totalMins = Math.ceil(msLeft / 60000);
+              const hours = Math.floor(totalMins / 60);
+              const mins = totalMins % 60;
+              const timeStr = hours > 0
+                ? t('businessmanTask.cooldownHours', { h: hours, m: mins })
+                : t('businessmanTask.cooldownMins', { m: mins });
+              return (
+                <LocaleText style={[styles.bmCooldownText, { color: theme.textMuted, textAlign: 'center', marginTop: 6, marginBottom: 8 }]}>
+                  {t('businessmanTask.cooldownLabel')} <LocaleText style={[styles.bmCooldownTime, { color: theme.text }]}>{timeStr}</LocaleText>
+                </LocaleText>
+              );
+            })()}
           </ScrollView>
         </Animated.View>
 
@@ -1726,6 +1784,16 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                     icon={require('../../assets/img/quicActions/deliver.png')}
                     title={t('lobbyPanel.info.deliverAllTitle')}
                     text={t('lobbyPanel.info.deliverAllText')}
+                  />
+                  <InfoSection
+                    icon={require('../../assets/img/lift/businessman.png')}
+                    title={t('lobbyPanel.info.businessmanTaskTitle')}
+                    text={t('lobbyPanel.info.businessmanTaskText')}
+                  />
+                  <InfoSection
+                    icon={require('../../assets/img/diamond.png')}
+                    title={t('lobbyPanel.info.lifterTitle')}
+                    text={t('lobbyPanel.info.lifterText')}
                   />
                 </View>
               </ScrollView>
@@ -2326,6 +2394,16 @@ const styles = StyleSheet.create({
     elevation: 3,
     borderWidth: 1,
     borderColor: 'rgba(40,60,90,0.06)',
+    overflow: 'hidden',
+  },
+  lifterAccentBar: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
+    borderTopLeftRadius: 16,
+    borderBottomLeftRadius: 16,
   },
   lifterTopRow: {
     flexDirection: 'row',
@@ -2384,8 +2462,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingTop: 14,
     paddingBottom: 14,
-    paddingLeft: 18,
-    paddingRight: 14,
+    paddingHorizontal: 18,
     gap: 10,
     shadowColor: 'rgba(40,60,90,1)',
     shadowOffset: { width: 0, height: 2 },
@@ -2395,6 +2472,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(40,60,90,0.06)',
     overflow: 'hidden',
+  },
+  bmCooldownText: {
+    fontFamily: 'Fredoka_400Regular',
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  bmCooldownTime: {
+    fontFamily: 'Fredoka_600SemiBold',
+    fontSize: 12,
   },
   bmAccentBar: {
     position: 'absolute',
@@ -2412,25 +2498,34 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   bmAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
   },
   bmTitle: {
     fontFamily: 'Fredoka_700Bold',
-    fontSize: 15,
-    marginBottom: 2,
+    fontSize: 14,
+    color: '#C8902A',
+    letterSpacing: 0.4,
   },
   bmDesc: {
+    fontFamily: 'Fredoka_700Bold',
+    fontSize: 17,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  bmRewardLabel: {
     fontFamily: 'Fredoka_600SemiBold',
-    fontSize: 15,
-    lineHeight: 19,
+    fontSize: 11,
+    color: '#C8902A',
+    textAlign: 'center',
+    letterSpacing: 0.4,
   },
   bmRewardPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 20,
@@ -2458,11 +2553,13 @@ const styles = StyleSheet.create({
     top: 10,
     right: 10,
     zIndex: 2,
-    padding: 4,
   },
-  bmDismissIcon: {
-    fontFamily: 'Fredoka_400Regular',
-    fontSize: 14,
+  bmDismissCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   bmCancelBtn: {
     alignSelf: 'center',

@@ -61,6 +61,7 @@ import { computeVehicleBonuses } from '../../shared/engine/vehicleUtils';
 import { hasAnyBetterCandidate } from '../../src/utils/workerCandidate';
 import { getWorkerForSlot } from '../../shared/engine/workerUtils';
 import { useCityStore } from '../../src/stores/cityStore';
+import { useCityTaskStore } from '../../src/stores/cityTaskStore';
 import { useCityNotifStore } from '../../src/stores/cityNotifStore';
 import CityNotifFAB from '../../src/components/CityNotifFAB';
 import CityChatFAB from '../../src/components/CityChatFAB';
@@ -177,6 +178,7 @@ export default function GameScreen() {
   );
   const businessmanTask = useGameStore((s) => s.businessmanTask);
   const hasBusinessmanTask = businessmanTask?.status === 'active';
+  const { myActiveTaskId } = useCityTaskStore();
   const [tutorialSheetOpen, setTutorialSheetOpen] = useState(false);
 
   const underConstruction = useGameStore((s) => s.underConstruction);
@@ -1253,7 +1255,11 @@ export default function GameScreen() {
         )}
         {!isOnboarding && quickActionMode === null && !qaBarVisible && (() => {
           const hasTutorial = onboardingStep === 'done' && !(tutorialComplete);
-          const qaSlot = (availableMode !== null ? 1 : 0) + (hasTutorial ? 1 : 0) + (hasBusinessmanTask ? 1 : 0);
+          // Right column slots (QuickAction, Tutorial, Daily, Mail...)
+          const qaSlot = (availableMode !== null ? 1 : 0) + (hasTutorial ? 1 : 0);
+          // Left column slots (CityTask=0, BusinessmanTask=1 if city task showing)
+          const hasCityTask = !!myActiveTaskId && !isTemporary;
+          const bmLeftSlot = hasCityTask ? 1 : 0;
           const hasDaily = unclaimedDailyTasksCount > 0;
           const hasMail     = unreadMailCount > 0;
           const hasFriend   = incomingFriendCount > 0;
@@ -1266,7 +1272,7 @@ export default function GameScreen() {
                 <TutorialTaskFAB slot={availableMode !== null ? 1 : 0} aboveBar={false} onPress={() => setTutorialSheetOpen(true)} />
               )}
               {!isTemporary && hasBusinessmanTask && (
-                <BusinessmanTaskFAB slot={(availableMode !== null ? 1 : 0) + (hasTutorial ? 1 : 0)} onPress={() => setLobbyOpen(true)} />
+                <BusinessmanTaskFAB slot={bmLeftSlot} onPress={() => setLobbyOpen(true)} />
               )}
               <DailyTasksFAB unclaimedCount={unclaimedDailyTasksCount} slot={qaSlot} />
               <NotificationFAB

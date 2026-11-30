@@ -1,5 +1,6 @@
 import type { GameState, Command, GameConfig, Worker } from '../types';
 import { BOOST_PACKAGES } from '../config/boostConfig';
+import { BUSINESSMAN_TASK_COOLDOWN_MS } from '../config/businessmanTaskConfig';
 import { getWorkerForSlot, getFloorDiscount, getRevenueMultiplier, getFloorSpecialistBonus, getWorkerMood, SPECIALIST_UPGRADE_COST } from './workerUtils';
 import { processLobbyCommand } from './lobbyCommands';
 import { DAILY_TASKS, getCoinMultiplier, getMaterialCount, getTaskProgress } from '../config/dailyTasksConfig';
@@ -195,7 +196,7 @@ export function processCommand(
       };
     }
     case 'cancel_businessman_task': {
-      return { success: true, state: { ...state, businessmanTask: null } };
+      return { success: true, state: { ...state, businessmanTask: null, businessmanTaskCooldownUntil: now + BUSINESSMAN_TASK_COOLDOWN_MS } };
     }
     case 'claim_businessman_task': {
       if (!state.businessmanTask || state.businessmanTask.status !== 'active') {
@@ -212,7 +213,7 @@ export function processCommand(
       }
       // Apply reward
       const reward = task.reward;
-      let newState = { ...state, businessmanTask: null };
+      let newState = { ...state, businessmanTask: null, businessmanTaskCooldownUntil: now + BUSINESSMAN_TASK_COOLDOWN_MS };
       if (reward.type === 'coins') {
         newState = { ...newState, balance: newState.balance + reward.amount };
       } else if (reward.type === 'gems') {

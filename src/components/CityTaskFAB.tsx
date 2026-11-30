@@ -55,7 +55,6 @@ export default function CityTaskFAB({ slot, aboveBar, onPress }: Props) {
         ]}
       >
         <Image source={CITY_TASK_ICON} style={{ width: 34, height: 34 }} contentFit="contain" />
-        {isCompleted && <View style={[styles.badge, { borderColor: theme.surface }]} />}
       </Pressable>
 
       <Svg width={WRAP} height={WRAP} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -76,6 +75,8 @@ export default function CityTaskFAB({ slot, aboveBar, onPress }: Props) {
           <Circle cx={CX} cy={CX} r={R} stroke={ringColor} strokeWidth={STROKE} fill="none" />
         )}
       </Svg>
+
+      {isCompleted && <View style={[styles.badge, { borderColor: theme.surface }]} pointerEvents="none" />}
     </View>
   );
 }

@@ -10,6 +10,9 @@ import type { NewAchievementGrant, CategoryProgressState } from '../../shared/ty
 import { scheduleLobbyFullNotification, cancelLobbyFullNotification } from './notifications';
 import { computeVehicleBonuses } from '../../shared/engine/vehicleUtils';
 
+// One-time cleanup: remove the legacy Zustand persist key (was never per-user, now unused)
+try { createMMKV({ id: 'game-store' }).remove('game-store'); } catch {};
+
 // Keep in sync with gameConfig.lobbyConfig.visitorSpawnInterval
 const VISITOR_SPAWN_INTERVAL_MS = 120_000;
 
@@ -158,6 +161,8 @@ export function saveGameState(state: PersistedGameState): void {
     },
     tutorialProgress: state.tutorialProgress ?? {},
     tutorialTasks: state.tutorialTasks ?? { currentIndex: 0, snapshot: {}, claimedFinal: false },
+    businessmanTask: state.businessmanTask ?? null,
+    businessmanTaskCooldownUntil: state.businessmanTaskCooldownUntil ?? 0,
   }));
 }
 
