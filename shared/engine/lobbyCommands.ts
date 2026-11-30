@@ -583,13 +583,6 @@ function handleBuyDailyGems(
       balance: state.balance - cost,
       gems: state.gems + gemsRemaining,
       dailyGemsCollected: gemLimit,
-      dailyTasks: isToday ? {
-        ...state.dailyTasks,
-        progress: {
-          ...state.dailyTasks.progress,
-          gemsPurchased: state.dailyTasks.progress.gemsPurchased + gemsRemaining,
-        },
-      } : state.dailyTasks,
     },
   };
 }
