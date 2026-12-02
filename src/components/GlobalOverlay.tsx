@@ -14,6 +14,7 @@ import ProductionDetailModal from './ProductionDetailModal';
 import WarehouseFullModal from './WarehouseFullModal';
 import CityAlertModal from './CityAlertModal';
 import CityNotifPopup from './CityNotifPopup';
+import BusinessmanTaskRewardModal from './BusinessmanTaskRewardModal';
 import { useGameStore } from '../stores/gameStore';
 
 export default function GlobalOverlay() {
@@ -35,6 +36,7 @@ export default function GlobalOverlay() {
       <WarehouseFullModal />
       <CityAlertModal />
       <CityNotifPopup />
+      <BusinessmanTaskRewardModal />
     </View>
   );
 }

@@ -158,6 +158,8 @@
     "cancelConfirmYes": "Скасувати",
     "cancelConfirmNo": "Залишити",
     "claim": "Забрати нагороду",
+    "rewardTitle": "Завдання виконано!",
+    "rewardDismiss": "Чудово!",
     "progress": "{{current}} / {{target}}",
     "rewardLabel": "Винагорода",
     "types": {

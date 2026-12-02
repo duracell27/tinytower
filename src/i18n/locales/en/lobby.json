@@ -158,6 +158,8 @@
     "cancelConfirmYes": "Cancel task",
     "cancelConfirmNo": "Keep it",
     "claim": "Claim Reward",
+    "rewardTitle": "Task completed!",
+    "rewardDismiss": "Great!",
     "progress": "{{current}} / {{target}}",
     "rewardLabel": "Reward",
     "types": {

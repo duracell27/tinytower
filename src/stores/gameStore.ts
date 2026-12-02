@@ -142,6 +142,12 @@ export type DeliverAllSummary = {
   vipBreakdown: Partial<Record<'guest' | 'businessman' | 'deliverer' | 'seller' | 'builder', number>>;
 };
 
+export type PendingBusinessmanReward = {
+  taskType: import('../../shared/types').BusinessmanTaskType;
+  threshold: number;
+  reward: import('../../shared/types').BusinessmanTaskReward;
+};
+
 export type PendingTaskReward = {
   taskTitle: string;
   coins: number;
@@ -214,6 +220,7 @@ interface UIState {
   productionDetailModal: { floorId: number; slotIdx: number } | null;
   cityAlert: { message: string; type?: 'error' | 'success' | 'info'; icon?: any } | null;
   cityConfirm: { title: string; message: string; confirmText: string; danger?: boolean; gems?: number; onConfirm: () => void | Promise<void> } | null;
+  pendingBusinessmanReward: PendingBusinessmanReward | null;
 }
 
 
@@ -290,6 +297,7 @@ interface GameActions {
   clearTokenInsufficient: () => void;
   setTaskReward: (payload: PendingTaskReward) => void;
   clearTaskReward: () => void;
+  clearBusinessmanReward: () => void;
   setManualPurchaseSuccess: (payload: PurchaseSuccessPayload) => void;
   buyBoost: (pkg: BoostPackage) => void;
   clearPurchaseSuccess: () => void;
@@ -547,6 +555,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   pendingDailyLoginReward: null,
   tokenInsufficient: null,
   pendingTaskReward: null,
+  pendingBusinessmanReward: null,
   pendingDeliverAll: null,
   pendingDeliveredVisitorIds: [],
   hotelFullNotice: false,
@@ -660,6 +669,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   clearTokenInsufficient: () => set({ tokenInsufficient: null }),
   setTaskReward: (payload) => set({ pendingTaskReward: payload }),
   clearTaskReward: () => set({ pendingTaskReward: null }),
+  clearBusinessmanReward: () => set({ pendingBusinessmanReward: null }),
   clearPurchaseSuccess: () => set({ pendingPurchaseSuccess: null }),
   setPurchasingActive: (v) => set({ purchasingActive: v }),
   setManualPurchaseSuccess: (payload) => {
@@ -767,6 +777,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     productionDetailModal: null,
     cityAlert: null,
     cityConfirm: null,
+    pendingBusinessmanReward: null,
   }),
 
   initOnboardingProductions: () => set((cur) => {
@@ -1061,7 +1072,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     executeCommand(get, set, { id: uuid(), type: 'cancel_businessman_task', timestamp: clock.now() });
   },
   claimBusinessmanTask: () => {
-    executeCommand(get, set, { id: uuid(), type: 'claim_businessman_task', timestamp: clock.now() });
+    const task = get().businessmanTask;
+    const success = executeCommand(get, set, { id: uuid(), type: 'claim_businessman_task', timestamp: clock.now() });
+    if (success && task?.status === 'active') {
+      // Show reward modal only for real claims (not stale clears which set no cooldown)
+      const cooldownSet = (get().businessmanTaskCooldownUntil ?? 0) > clock.now();
+      if (cooldownSet) {
+        set({ pendingBusinessmanReward: { taskType: task.taskType, threshold: task.threshold, reward: task.reward } });
+      }
+    }
   },
 
   deliverAll: () => {
