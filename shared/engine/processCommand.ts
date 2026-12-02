@@ -196,6 +196,9 @@ export function processCommand(
       };
     }
     case 'cancel_businessman_task': {
+      if (!state.businessmanTask) {
+        return { success: true, state }; // idempotent: no task to cancel, no cooldown
+      }
       return { success: true, state: { ...state, businessmanTask: null, businessmanTaskCooldownUntil: now + BUSINESSMAN_TASK_COOLDOWN_MS } };
     }
     case 'claim_businessman_task': {

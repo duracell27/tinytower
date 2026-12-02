@@ -674,7 +674,8 @@ function handleFillAndDeliver5x(
   if (state.lobbyVisitors.length > 0) {
     return { success: false, state, error: 'Lobby is not empty' };
   }
-  const cost = (getFillLobbyCost(state.dailyFillLobbyUses) + 1) * 5;
+  const roundCount = command.rounds.length;
+  const cost = (getFillLobbyCost(state.dailyFillLobbyUses) + 1) * roundCount;
   if (state.gems < cost) {
     return { success: false, state, error: 'Not enough gems' };
   }
@@ -684,7 +685,7 @@ function handleFillAndDeliver5x(
   let newState: GameState = {
     ...state,
     gems: state.gems - cost,
-    dailyFillLobbyUses: state.dailyFillLobbyUses + 5,
+    dailyFillLobbyUses: state.dailyFillLobbyUses + roundCount,
   };
   let totalPassengersDelivered = 0;
 
