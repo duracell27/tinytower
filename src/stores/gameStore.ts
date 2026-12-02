@@ -1930,9 +1930,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         if (!wasExplicitlyEnded && cur.businessmanTask?.status === 'active') {
           const clientTask = cur.businessmanTask;
           const serverTask = serverState.businessmanTask;
-          // If server has the same task type+threshold, use server's (correct progressAtStart).
-          // Otherwise keep the client's active task.
-          bt = (serverTask && serverTask.taskType === clientTask.taskType && serverTask.threshold === clientTask.threshold)
+          // If server has the same task with matching status/type/threshold, use server's
+          // version (it has the correct progressAtStart from when it processed accept).
+          // If statuses diverge (server=available, client=active — accept still pending),
+          // keep the client's active task to preserve the correct progressAtStart.
+          bt = (serverTask && serverTask.status === clientTask.status &&
+                serverTask.taskType === clientTask.taskType && serverTask.threshold === clientTask.threshold)
             ? serverTask
             : clientTask;
         } else {
@@ -1942,7 +1945,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           if ((cmd.type === 'collect_tip' || cmd.type === 'deliver_all' || cmd.type === 'fill_and_deliver_5x') && (cmd as any).businessmanTask && !bt) {
             bt = { ...(cmd as any).businessmanTask, status: 'available' };
           } else if (cmd.type === 'accept_businessman_task' && bt?.status === 'available') {
-            bt = { ...bt, status: 'active' };
+            const sp = serverState.dailyTasks?.progress as Record<string, number> | undefined;
+            const progressAtStart = sp?.[bt.taskType] ?? 0;
+            bt = { ...bt, status: 'active', progressAtStart, acceptedDayReset: serverState.lastDailyReset ?? 0 };
           } else if (cmd.type === 'cancel_businessman_task') {
             bt = null;
           } else if (cmd.type === 'claim_businessman_task') {
@@ -1978,6 +1983,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     lastAckCursor: ackCursor,
     playerLevel: playerLevel ?? cur.playerLevel,
     playerXp: playerXp ?? cur.playerXp,
+    // Keep lastDailyReset in sync with the server so that claim_businessman_task
+    // correctly detects a stale task right after midnight (before any lobby command
+    // fires checkDailyReset on the client).
+    lastDailyReset: Math.max(cur.lastDailyReset, serverLastDailyReset ?? 0),
     commandQueue: cur.commandQueue.filter((cmd) => {
       if (acceptedIds.has(cmd.id)) return false;
       // Visitor-session commands from before the daily reset can never succeed

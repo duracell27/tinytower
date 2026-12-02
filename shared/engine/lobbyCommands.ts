@@ -168,7 +168,7 @@ function applyVisitorEffect(
       gems += 1;
       dailyGemsCollected += 1; // accumulates for limit correctness; callers restore if not today
     } else {
-      if (incomingBusinessmanTask && !state.businessmanTask && isValidBusinessmanTask(incomingBusinessmanTask, playerLevel, state.floors.length)) {
+      if (incomingBusinessmanTask && !state.businessmanTask && isValidBusinessmanTask(incomingBusinessmanTask, playerLevel, state.floors.length) && now >= (state.businessmanTaskCooldownUntil ?? 0)) {
         businessmanTask = { ...incomingBusinessmanTask, status: 'available' };
       } else {
         balance += Math.floor(tip * tipMultiplier * vipMultiplier);
