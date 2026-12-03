@@ -1214,6 +1214,32 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                 )}
 
 
+                {/* Businessman cooldown card — shows in place of the task card */}
+                {!businessmanTask && !onboardingHint && now < businessmanTaskCooldownUntil && (() => {
+                  const msLeft = businessmanTaskCooldownUntil - now;
+                  const totalMins = Math.ceil(msLeft / 60000);
+                  const hours = Math.floor(totalMins / 60);
+                  const mins = totalMins % 60;
+                  const timeStr = hours > 0
+                    ? t('businessmanTask.cooldownHours', { h: hours, m: mins })
+                    : t('businessmanTask.cooldownMins', { m: mins });
+                  return (
+                    <View style={[styles.bmCard, styles.bmCooldownCard, { backgroundColor: isDark ? theme.surfaceCard : '#FAFAFA', borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)' }]}>
+                      <View style={[styles.bmAccentBar, { backgroundColor: '#AAAAAA' }]} />
+                      <View style={styles.bmCooldownRow}>
+                        <Image source={require('../../assets/img/lift/businessman.png')} style={styles.bmCooldownAvatar} contentFit="contain" />
+                        <View style={{ flex: 1 }}>
+                          <LocaleText style={[styles.bmTitle, { color: theme.textMuted }]}>{t('businessmanTask.cardTitle')}</LocaleText>
+                          <LocaleText style={[styles.bmCooldownText, { color: theme.textMuted, marginTop: 2 }]}>
+                            {t('businessmanTask.cooldownLabel')}{' '}
+                            <LocaleText style={[styles.bmCooldownTime, { color: theme.text }]}>{timeStr}</LocaleText>
+                          </LocaleText>
+                        </View>
+                      </View>
+                    </View>
+                  );
+                })()}
+
                 {/* Businessman task card */}
                 {businessmanTask && !onboardingHint && (
                   <View style={[styles.bmCard, { backgroundColor: isDark ? theme.surfaceCard : '#FFFBF0', borderColor: 'rgba(232,168,32,0.35)' }]}>
@@ -1589,21 +1615,6 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
               </>
             )}
 
-            {/* Businessman task cooldown — bottom of scroll */}
-            {!businessmanTask && !onboardingHint && now < businessmanTaskCooldownUntil && (() => {
-              const msLeft = businessmanTaskCooldownUntil - now;
-              const totalMins = Math.ceil(msLeft / 60000);
-              const hours = Math.floor(totalMins / 60);
-              const mins = totalMins % 60;
-              const timeStr = hours > 0
-                ? t('businessmanTask.cooldownHours', { h: hours, m: mins })
-                : t('businessmanTask.cooldownMins', { m: mins });
-              return (
-                <LocaleText style={[styles.bmCooldownText, { color: theme.textMuted, textAlign: 'center', marginTop: 6, marginBottom: 8 }]}>
-                  {t('businessmanTask.cooldownLabel')} <LocaleText style={[styles.bmCooldownTime, { color: theme.text }]}>{timeStr}</LocaleText>
-                </LocaleText>
-              );
-            })()}
           </ScrollView>
         </Animated.View>
 
@@ -2473,14 +2484,28 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(40,60,90,0.06)',
     overflow: 'hidden',
   },
+  bmCooldownCard: {
+    paddingTop: 12,
+    paddingBottom: 12,
+  },
+  bmCooldownRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  bmCooldownAvatar: {
+    width: 32,
+    height: 32,
+    opacity: 0.45,
+  },
   bmCooldownText: {
     fontFamily: 'Fredoka_400Regular',
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 17,
   },
   bmCooldownTime: {
     fontFamily: 'Fredoka_600SemiBold',
-    fontSize: 12,
+    fontSize: 13,
   },
   bmAccentBar: {
     position: 'absolute',
