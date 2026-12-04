@@ -276,6 +276,7 @@ interface GameActions {
   exchangeGemsForCoins: (gems: number) => void;
   speedUpConstruction: (floorId: number) => void;
   speedUpDelivery: (floorId: number, slotIdx: number) => void;
+  speedupAll: () => void;
   showInsufficientResources: (payload: InsufficientResourcesPayload) => void;
   clearInsufficientResources: () => void;
   clearBuilderToolDrop: () => void;
@@ -662,6 +663,32 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       slotIdx,
       timestamp: clock.now(),
     });
+  },
+
+  speedupAll: () => {
+    const state = get();
+    const now = clock.now();
+    const MS_PER_HOUR = 3_600_000;
+    const slots: Array<{ floorId: number; slotIdx: number; cost: number }> = [];
+    for (const floor of state.floors) {
+      for (let slotIdx = 0; slotIdx < floor.productions.length; slotIdx++) {
+        const prod = floor.productions[slotIdx];
+        if (prod.stage !== 'DELIVERING' || !prod.typeId) continue;
+        const tc = gameConfig.productionTypes[prod.typeId];
+        if (!tc) continue;
+        const timeLeft = tc.deliveryDuration - (now - prod.stageStartedAt);
+        if (timeLeft <= 0) continue;
+        slots.push({ floorId: floor.id, slotIdx, cost: Math.max(1, Math.ceil(timeLeft / MS_PER_HOUR)) });
+      }
+    }
+    const totalCost = slots.reduce((s, { cost }) => s + cost, 0);
+    if (state.gems < totalCost) {
+      state.showInsufficientResources({ currency: 'gems', need: totalCost, have: state.gems });
+      return;
+    }
+    for (const { floorId, slotIdx } of slots) {
+      executeCommand(get, set, { id: uuid(), type: 'speed_up_delivery', floorId, slotIdx, timestamp: clock.now() });
+    }
   },
   showInsufficientResources: (payload) => set({ insufficientResources: payload }),
   clearInsufficientResources: () => set({ insufficientResources: null }),
@@ -1949,14 +1976,21 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         if (!wasExplicitlyEnded && cur.businessmanTask?.status === 'active') {
           const clientTask = cur.businessmanTask;
           const serverTask = serverState.businessmanTask;
-          // If server has the same task with matching status/type/threshold, use server's
-          // version (it has the correct progressAtStart from when it processed accept).
-          // If statuses diverge (server=available, client=active — accept still pending),
-          // keep the client's active task to preserve the correct progressAtStart.
-          bt = (serverTask && serverTask.status === clientTask.status &&
-                serverTask.taskType === clientTask.taskType && serverTask.threshold === clientTask.threshold)
-            ? serverTask
-            : clientTask;
+          const serverLastDailyReset = serverState.lastDailyReset ?? 0;
+          if (clientTask.acceptedDayReset < serverLastDailyReset) {
+            // Task was accepted before the daily reset that just fired — clear it
+            // without cooldown (same as the stale-clear path in claim_businessman_task).
+            bt = null;
+          } else {
+            // If server has the same task with matching status/type/threshold, use server's
+            // version (it has the correct progressAtStart from when it processed accept).
+            // If statuses diverge (server=available, client=active — accept still pending),
+            // keep the client's active task to preserve the correct progressAtStart.
+            bt = (serverTask && serverTask.status === clientTask.status &&
+                  serverTask.taskType === clientTask.taskType && serverTask.threshold === clientTask.threshold)
+              ? serverTask
+              : clientTask;
+          }
         } else {
           bt = serverState.businessmanTask ?? null;
         }
