@@ -28,12 +28,14 @@ interface Props {
   onPress: () => void;
   onExit: () => void;
   onBulkAll?: () => void;
+  bulkGemCost?: number;
 }
 
 const MODE_COLORS: Record<QuickActionMode, { colors: [string, string] }> = {
   collect: { colors: ['#72C24F', '#4A8A2E'] },
   list:    { colors: ['#F2AC40', '#C9760F'] },
   buy:     { colors: ['#4A90D9', '#2563EB'] },
+  speedup: { colors: ['#A855F7', '#7C3AED'] },
   hire:    { colors: ['#D96E8A', '#B84E6A'] },
 };
 
@@ -42,6 +44,7 @@ const PILL_TINTS: Record<QuickActionMode, { light: string; dark: string }> = {
   collect: { light: 'rgba(224,242,216,0.94)', dark: 'rgba(68,102,85,0.92)'  },
   list:    { light: 'rgba(252,237,213,0.94)', dark: 'rgba(109,95,80,0.92)'  },
   buy:     { light: 'rgba(215,231,247,0.94)', dark: 'rgba(55,86,129,0.92)'  },
+  speedup: { light: 'rgba(237,224,255,0.94)', dark: 'rgba(90,70,130,0.92)'  },
   hire:    { light: 'rgba(247,223,229,0.94)', dark: 'rgba(101,75,104,0.92)' },
 };
 
@@ -64,6 +67,12 @@ function ModeIcon({ mode }: { mode: QuickActionMode }) {
           <Path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth={3.2} strokeLinecap="round" />
         </Svg>
       );
+    case 'speedup':
+      return (
+        <Svg viewBox="0 0 24 24" width={18} height={18}>
+          <Path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z" fill="#fff" />
+        </Svg>
+      );
     case 'hire':
       return (
         <Svg viewBox="0 0 24 24" width={20} height={18} fill="#fff">
@@ -75,9 +84,9 @@ function ModeIcon({ mode }: { mode: QuickActionMode }) {
   }
 }
 
-const BULK_MODES: Set<QuickActionMode> = new Set(['collect', 'list', 'buy']);
+const BULK_MODES: Set<QuickActionMode> = new Set(['collect', 'list', 'buy', 'speedup']);
 
-export default function QuickActionBar({ mode, info, visible, onHidden, onPress, onExit, onBulkAll }: Props) {
+export default function QuickActionBar({ mode, info, visible, onHidden, onPress, onExit, onBulkAll, bulkGemCost }: Props) {
   const { t: tContent } = useTranslation('gameContent');
   const { t } = useTranslation('common');
   const { colors } = MODE_COLORS[mode];
@@ -132,6 +141,8 @@ export default function QuickActionBar({ mode, info, visible, onHidden, onPress,
     amount: formatNum(info.buyCost),
   } : null;
 
+  const speedupInfo = info?.mode === 'speedup' ? info : null;
+
   const label = (() => {
     if (!info) return t('quickAction.allDone');
     switch (info.mode) {
@@ -146,6 +157,8 @@ export default function QuickActionBar({ mode, info, visible, onHidden, onPress,
       }
       case 'buy':
         return buyInfo!.name;
+      case 'speedup':
+        return t('quickAction.speedUp');
       case 'hire':
         return t('quickAction.findWorker');
     }
@@ -168,7 +181,7 @@ export default function QuickActionBar({ mode, info, visible, onHidden, onPress,
           <View style={styles.bulkContent}>
             <LocaleText style={styles.bulkLabelText}>{bulkLabel}</LocaleText>
             <GemIcon size={12} />
-            <LocaleText style={styles.bulkCostText}>1</LocaleText>
+            <LocaleText style={styles.bulkCostText}>{mode === 'speedup' ? (bulkGemCost ?? 1) : 1}</LocaleText>
           </View>
         </Pressable>
       )}
@@ -203,6 +216,13 @@ export default function QuickActionBar({ mode, info, visible, onHidden, onPress,
                     adjustsFontSizeToFit
                     minimumFontScale={0.75}
                   >{buyInfo.amount}</LocaleText>
+                </>
+              ) : mode === 'speedup' && speedupInfo ? (
+                <>
+                  <ModeIcon mode={mode} />
+                  <LocaleText style={[styles.btnLabel, styles.btnLabelWrap]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.82}>{label}</LocaleText>
+                  <GemIcon size={18} />
+                  <LocaleText style={styles.btnLabel}>{speedupInfo.gemCost}</LocaleText>
                 </>
               ) : (
                 <>

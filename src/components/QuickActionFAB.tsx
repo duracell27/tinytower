@@ -17,10 +17,11 @@ const MODE_META: Record<QuickActionMode, {
   icon: ReturnType<typeof require>;
   glow: string;
 }> = {
-  collect: { icon: require('../../assets/img/quicActions/collect.png'), glow: '#F5C842' },
-  list:    { icon: require('../../assets/img/quicActions/deliver.png'), glow: '#F07A3A' },
-  buy:     { icon: require('../../assets/img/quicActions/buy.png'),     glow: '#4A90D9' },
-  hire:    { icon: require('../../assets/img/quicActions/findWorker.png'), glow: '#D96E8A' },
+  collect: { icon: require('../../assets/img/quicActions/collect.png'),     glow: '#F5C842' },
+  list:    { icon: require('../../assets/img/quicActions/deliver.png'),     glow: '#F07A3A' },
+  buy:     { icon: require('../../assets/img/quicActions/buy.png'),         glow: '#4A90D9' },
+  speedup: { icon: require('../../assets/img/quicActions/speedUp.png'),      glow: '#A855F7' },
+  hire:    { icon: require('../../assets/img/quicActions/findWorker.png'),  glow: '#D96E8A' },
 };
 
 export default function QuickActionFAB({ availableMode, activeMode, count, onPress }: Props) {

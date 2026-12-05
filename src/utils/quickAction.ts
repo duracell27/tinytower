@@ -6,12 +6,13 @@ import type { Floor, Worker, Production } from '../../shared/types';
 
 type SpeedBonuses = { salesSpeedPercent?: number; deliverySpeedPercent?: number; baseCoinBoostPercent?: number };
 
-export type QuickActionMode = 'collect' | 'list' | 'buy' | 'hire';
+export type QuickActionMode = 'collect' | 'list' | 'buy' | 'speedup' | 'hire';
 
 export type FloorActionInfo =
   | { mode: 'collect'; totalCoins: number }
   | { mode: 'list'; count: number; typeId?: string }
   | { mode: 'buy'; slotIdx: number; typeId: string; buyCost: number }
+  | { mode: 'speedup'; gemCost: number }
   | { mode: 'hire' };
 
 function derivedStage(prod: Production, now: number, starTimeMultiplier = 1, bonuses: SpeedBonuses = {}): string {
@@ -47,6 +48,7 @@ export function getAvailableMode(
 ): QuickActionMode | null {
   let hasList = false;
   let hasBuy = false;
+  let hasSpeedup = false;
   let hasHire = false;
 
   for (const floor of floors) {
@@ -58,12 +60,17 @@ export function getAvailableMode(
       if (stage === 'READY_TO_COLLECT' && !!getWorkerForSlot(workers, floor.id, slotIdx)) return 'collect';
       if (stage === 'READY_TO_LIST') hasList = true;
       if (prod.stage === 'IDLE' && prod.typeId !== null && !hasActiveDelivery(floor, now, speedBonuses) && !!getWorkerForSlot(workers, floor.id, slotIdx)) hasBuy = true;
+      if (prod.stage === 'DELIVERING' && prod.typeId !== null) {
+        const tc = gameConfig.productionTypes[prod.typeId];
+        if (tc && tc.deliveryDuration - (now - prod.stageStartedAt) > 0) hasSpeedup = true;
+      }
       if (prod.typeId !== null && !getWorkerForSlot(workers, floor.id, slotIdx)) hasHire = true;
     }
   }
 
   if (hasList) return 'list';
   if (hasBuy) return 'buy';
+  if (hasSpeedup) return 'speedup';
   if (hasHire) return 'hire';
   return null;
 }
@@ -85,6 +92,11 @@ export function getFloorsForMode(
           case 'collect': return derivedStage(prod, now, starTimeMultiplier, speedBonuses) === 'READY_TO_COLLECT' && !!getWorkerForSlot(workers, floor.id, slotIdx);
           case 'list':    return derivedStage(prod, now, starTimeMultiplier, speedBonuses) === 'READY_TO_LIST';
           case 'buy':     return prod.stage === 'IDLE' && prod.typeId !== null && !hasActiveDelivery(floor, now, speedBonuses) && !!getWorkerForSlot(workers, floor.id, slotIdx);
+          case 'speedup': {
+            if (prod.stage !== 'DELIVERING' || !prod.typeId) return false;
+            const tc = gameConfig.productionTypes[prod.typeId];
+            return !!tc && tc.deliveryDuration - (now - prod.stageStartedAt) > 0;
+          }
           case 'hire':    return prod.typeId !== null && !getWorkerForSlot(workers, floor.id, slotIdx);
         }
       });
@@ -169,6 +181,20 @@ export function getFloorActionInfo(
         }
       }
       return null;
+    }
+
+    case 'speedup': {
+      const MS_PER_HOUR = 3_600_000;
+      let gemCost = 0;
+      for (const prod of floor.productions) {
+        if (prod.stage !== 'DELIVERING' || !prod.typeId) continue;
+        const tc = gameConfig.productionTypes[prod.typeId];
+        if (!tc) continue;
+        const timeLeft = tc.deliveryDuration - (now - prod.stageStartedAt);
+        if (timeLeft <= 0) continue;
+        gemCost += Math.max(1, Math.ceil(timeLeft / MS_PER_HOUR));
+      }
+      return gemCost > 0 ? { mode: 'speedup', gemCost } : null;
     }
 
     case 'hire':

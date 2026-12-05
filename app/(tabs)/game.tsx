@@ -131,9 +131,11 @@ export default function GameScreen() {
   const storeCollect = useGameStore((s) => s.collect);
   const storeList = useGameStore((s) => s.list);
   const storeBuy = useGameStore((s) => s.buy);
+  const storeSpeedUpDelivery = useGameStore((s) => s.speedUpDelivery);
   const collectAll = useGameStore((s) => s.collectAll);
   const listAll = useGameStore((s) => s.listAll);
   const buyAll = useGameStore((s) => s.buyAll);
+  const speedupAll = useGameStore((s) => s.speedupAll);
   const lastSyncAt = useGameStore((s) => s.lastSyncAt);
   const isHydrated = useGameStore((s) => s.isHydrated);
   const pendingOpenHotel = useGameStore((s) => s.pendingOpenHotel);
@@ -654,6 +656,23 @@ export default function GameScreen() {
   // second full getFloorsForMode scan every second. Zero when already in a mode.
   const availableFloorCount = quickActionMode === null ? filteredFloors.length : 0;
 
+  // Total gem cost for "speedup all" — shown on the bulk button when in speedup mode.
+  const speedupAllGems = React.useMemo(() => {
+    if (quickActionMode !== 'speedup') return 0;
+    const now = Date.now();
+    const MS_PER_HOUR = 3_600_000;
+    return filteredFloors.reduce((total, floor) => {
+      return total + floor.productions.reduce((s, prod) => {
+        if (prod.stage !== 'DELIVERING' || !prod.typeId) return s;
+        const tc = gameConfig.productionTypes[prod.typeId];
+        if (!tc) return s;
+        const timeLeft = tc.deliveryDuration - (now - prod.stageStartedAt);
+        if (timeLeft <= 0) return s;
+        return s + Math.max(1, Math.ceil(timeLeft / MS_PER_HOUR));
+      }, 0);
+    }, 0);
+  }, [quickActionMode, filteredFloors]);
+
   // Stable key: only changes when the set of floor IDs changes, not on every `now` tick.
   // Used to prevent the hidden QA FlashList from reconciling on every 1-second clock update.
   const qaItemIdsKey = React.useMemo(
@@ -863,12 +882,13 @@ export default function GameScreen() {
   const handleBulkAll = useCallback(() => {
     if (!quickActionMode) return;
     switch (quickActionMode) {
-      case 'collect': collectAll(); break;
-      case 'list':    listAll();    break;
-      case 'buy':     buyAll();     break;
+      case 'collect': collectAll();  break;
+      case 'list':    listAll();     break;
+      case 'buy':     buyAll();      break;
+      case 'speedup': speedupAll();  break;
       // hire: no bulk action
     }
-  }, [quickActionMode, collectAll, listAll, buyAll]);
+  }, [quickActionMode, collectAll, listAll, buyAll, speedupAll]);
 
   const executeQaAction = useCallback(() => {
     const action = pendingActionRef.current;
@@ -964,11 +984,32 @@ export default function GameScreen() {
       pendingAction = () => storeBuy(liveBottomFloor.id, slotIdx, typeId);
     }
 
+    if (quickActionMode === 'speedup') {
+      const liveSpeedupInfo = getFloorActionInfo('speedup', liveBottomFloor, liveNow, liveWorkers);
+      if (!liveSpeedupInfo || liveSpeedupInfo.mode !== 'speedup') return;
+      const liveGems = useGameStore.getState().gems;
+      if (liveGems < liveSpeedupInfo.gemCost) {
+        showInsufficientResources({ currency: 'gems', need: liveSpeedupInfo.gemCost, have: liveGems });
+        return;
+      }
+      const MS_PER_HOUR = 3_600_000;
+      const speedupSlots: [number, number][] = [];
+      liveBottomFloor.productions.forEach((prod, slotIdx) => {
+        if (prod.stage !== 'DELIVERING' || !prod.typeId) return;
+        const tc = gameConfig.productionTypes[prod.typeId];
+        if (!tc) return;
+        if (tc.deliveryDuration - (liveNow - prod.stageStartedAt) > 0) {
+          speedupSlots.push([liveBottomFloor.id, slotIdx]);
+        }
+      });
+      if (speedupSlots.length > 0) pendingAction = () => speedupSlots.forEach(([fId, sIdx]) => storeSpeedUpDelivery(fId, sIdx));
+    }
+
     if (pendingAction) {
       pendingActionRef.current = pendingAction;
       setLeavingFloorId(liveBottomFloor.id);
     }
-  }, [quickActionMode, leavingFloorId, filteredFloors, storeCollect, storeList, storeBuy, showInsufficientResources]);
+  }, [quickActionMode, leavingFloorId, filteredFloors, storeCollect, storeList, storeBuy, storeSpeedUpDelivery, showInsufficientResources]);
 
   const renderItem = useCallback(({ item }: { item: FloorItem }) => {
     if (item.type === 'collapseDivider') {
@@ -1327,6 +1368,7 @@ export default function GameScreen() {
               onPress={handleQuickAction}
               onExit={handleQaExit}
               onBulkAll={handleBulkAll}
+              bulkGemCost={speedupAllGems}
             />
           </>
         )}

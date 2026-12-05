@@ -18,6 +18,7 @@ function summaryText(mode: QuickActionMode, info: FloorActionInfo | null): strin
     case 'collect': return `$${formatNum(info.totalCoins)}`;
     case 'list':    return info.count === 1 ? 'до викладки' : `${info.count} шт`;
     case 'buy':     return `$${formatNum(info.buyCost)}`;
+    case 'speedup': return `💎${info.gemCost}`;
     case 'hire':    return 'потрібен робітник';
   }
 }
@@ -26,6 +27,7 @@ const MODE_CHIP_COLOR: Record<QuickActionMode, string> = {
   collect: '#72C24F',
   list:    '#F2AC40',
   buy:     '#4A90D9',
+  speedup: '#A855F7',
   hire:    '#C9637E',
 };
 
