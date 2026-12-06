@@ -1320,7 +1320,16 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
                         </LocaleText>
                         {isDone ? (
                           <Pressable
-                            onPress={claimBusinessmanTask}
+                            onPress={() => {
+                              Alert.alert(
+                                t('businessmanTask.claimConfirmTitle'),
+                                t('businessmanTask.claimConfirmMessage'),
+                                [
+                                  { text: t('businessmanTask.claimConfirmNo'), style: 'cancel' },
+                                  { text: t('businessmanTask.claimConfirmYes'), onPress: claimBusinessmanTask },
+                                ],
+                              );
+                            }}
                             style={({ pressed }) => [styles.rewardButton, { opacity: pressed ? 0.8 : 1 }]}
                           >
                             <LinearGradient colors={['#F5C842', '#D4A012']} style={styles.rewardButtonGradient}>
