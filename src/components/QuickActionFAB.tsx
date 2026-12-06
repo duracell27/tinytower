@@ -16,12 +16,13 @@ interface Props {
 const MODE_META: Record<QuickActionMode, {
   icon: ReturnType<typeof require>;
   glow: string;
+  iconSize?: number;
 }> = {
-  collect: { icon: require('../../assets/img/quicActions/collect.png'),     glow: '#F5C842' },
-  list:    { icon: require('../../assets/img/quicActions/deliver.png'),     glow: '#F07A3A' },
-  buy:     { icon: require('../../assets/img/quicActions/buy.png'),         glow: '#4A90D9' },
-  speedup: { icon: require('../../assets/img/quicActions/speedUp.png'),      glow: '#A855F7' },
-  hire:    { icon: require('../../assets/img/quicActions/findWorker.png'),  glow: '#D96E8A' },
+  collect: { icon: require('../../assets/img/quicActions/collect.png'),    glow: '#F5C842' },
+  list:    { icon: require('../../assets/img/quicActions/deliver.png'),    glow: '#F07A3A' },
+  buy:     { icon: require('../../assets/img/quicActions/buy.png'),        glow: '#4A90D9' },
+  speedup: { icon: require('../../assets/img/quicActions/speedUp.png'),    glow: '#A855F7', iconSize: 36 },
+  hire:    { icon: require('../../assets/img/quicActions/findWorker.png'), glow: '#D96E8A' },
 };
 
 export default function QuickActionFAB({ availableMode, activeMode, count, onPress }: Props) {
@@ -47,7 +48,7 @@ export default function QuickActionFAB({ availableMode, activeMode, count, onPre
         pressed && { opacity: 0.82 },
       ]}
     >
-      <Image source={meta.icon} style={styles.icon} contentFit="contain" />
+      <Image source={meta.icon} style={[styles.icon, meta.iconSize ? { width: meta.iconSize, height: meta.iconSize } : undefined]} contentFit="contain" />
       {count > 0 && (
         <View style={[styles.badge, { backgroundColor: meta.glow }]}>
           <LocaleText style={styles.badgeText}>{count > 99 ? '99+' : count}</LocaleText>
