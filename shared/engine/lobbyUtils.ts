@@ -25,9 +25,10 @@ export function calculateTip(
 
 export function getDailyTipsTargets(
   elevatorLevel: number,
+  lobbyCapacity: number,
   config: GameConfig,
 ): { stage1: number; stage2: number } {
-  const stage1 = Math.round(config.lobbyConfig.dailyTipsBaseTarget * Math.sqrt(elevatorLevel));
+  const stage1 = Math.round(config.lobbyConfig.dailyTipsBaseTarget * Math.sqrt(elevatorLevel * lobbyCapacity / 5));
   return { stage1, stage2: stage1 * 3 };
 }
 

@@ -592,7 +592,7 @@ function handleClaimDailyReward(
   config: GameConfig,
   command: Extract<Command, { type: 'claim_daily_reward' }>,
 ): ProcessResult {
-  const { stage1, stage2 } = getDailyTipsTargets(state.elevatorLevel, config);
+  const { stage1, stage2 } = getDailyTipsTargets(state.elevatorLevel, state.lobbyCapacity, config);
 
   if (command.stage === 1) {
     if (state.dailyTips < stage1) {

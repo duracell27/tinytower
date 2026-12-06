@@ -241,19 +241,19 @@ describe('checkDailyReset resets dailyFillLobbyUses', () => {
 });
 
 describe('getDailyTipsTargets', () => {
-  it('returns 10000/30000 at elevator level 1', () => {
-    const { stage1, stage2 } = getDailyTipsTargets(1, testConfig);
-    expect(stage1).toBe(10_000);
-    expect(stage2).toBe(30_000);
+  it('returns 14142/42426 at elevator level 1, capacity 10', () => {
+    const { stage1, stage2 } = getDailyTipsTargets(1, 10, testConfig);
+    expect(stage1).toBe(14_142); // round(10000 * sqrt(1*10/5)) = round(10000*√2)
+    expect(stage2).toBe(42_426);
   });
 
-  it('scales stage1 by sqrt of elevatorLevel', () => {
-    const { stage1 } = getDailyTipsTargets(4, testConfig);
-    expect(stage1).toBe(20_000); // round(10000 * sqrt(4)) = round(10000 * 2) = 20000
+  it('scales stage1 by sqrt of elevatorLevel * lobbyCapacity / 5', () => {
+    const { stage1 } = getDailyTipsTargets(4, 10, testConfig);
+    expect(stage1).toBe(28_284); // round(10000 * sqrt(4*10/5)) = round(10000*√8)
   });
 
   it('stage2 is always 3 × stage1', () => {
-    const { stage1, stage2 } = getDailyTipsTargets(9, testConfig);
+    const { stage1, stage2 } = getDailyTipsTargets(9, 10, testConfig);
     expect(stage2).toBe(stage1 * 3);
   });
 });

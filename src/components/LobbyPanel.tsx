@@ -518,7 +518,7 @@ export default function LobbyPanel({ visible, onClose, onOpenHotel }: LobbyPanel
   // Daily tips
   const lastDailyReset = useGameStore((s) => s.lastDailyReset);
   const resetPending = now >= lastDailyReset + 24 * 60 * 60 * 1000;
-  const { stage1: stage1Target, stage2: stage2Target } = getDailyTipsTargets(elevatorLevel, gameConfig);
+  const { stage1: stage1Target, stage2: stage2Target } = getDailyTipsTargets(elevatorLevel, lobbyCapacity, gameConfig);
   const stage1Reward = gameConfig.lobbyConfig.dailyTipsStage1Reward;
   const stage2Reward = gameConfig.lobbyConfig.dailyTipsStage2Reward;
   const effectiveDailyTips = resetPending ? 0 : dailyTips;

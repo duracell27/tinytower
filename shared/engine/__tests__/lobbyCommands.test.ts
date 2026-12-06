@@ -329,7 +329,8 @@ describe('upgrade_lobby', () => {
 
 describe('claim_daily_reward', () => {
   it('stage 1: grants stage1Reward when tips >= stage1 target and not yet claimed', () => {
-    const state = makeState({ dailyTips: 10_000, dailyTipsStage1Claimed: false, dailyTipsStage2Claimed: false, gems: 20, elevatorLevel: 1 });
+    // stage1 at level=1, cap=10 = round(10000 * sqrt(1*10/5)) = round(10000*√2) = 14142
+    const state = makeState({ dailyTips: 15_000, dailyTipsStage1Claimed: false, dailyTipsStage2Claimed: false, gems: 20, elevatorLevel: 1 });
     const result = processCommand(state, { id: 'c1', type: 'claim_daily_reward', stage: 1, timestamp: 1000 } as Command, testConfig, 1000);
     expect(result.success).toBe(true);
     expect(result.state.gems).toBe(22); // +2
@@ -337,7 +338,7 @@ describe('claim_daily_reward', () => {
   });
 
   it('stage 1: fails when already claimed', () => {
-    const state = makeState({ dailyTips: 10_000, dailyTipsStage1Claimed: true, gems: 20, elevatorLevel: 1 });
+    const state = makeState({ dailyTips: 15_000, dailyTipsStage1Claimed: true, gems: 20, elevatorLevel: 1 });
     const result = processCommand(state, { id: 'c1', type: 'claim_daily_reward', stage: 1, timestamp: 1000 } as Command, testConfig, 1000);
     expect(result.success).toBe(false);
   });
@@ -349,8 +350,8 @@ describe('claim_daily_reward', () => {
   });
 
   it('stage 2: grants stage2Reward when tips >= stage2 target and not yet claimed', () => {
-    // stage2 = stage1 * 3 = 10000 * 3 = 30000 at elevatorLevel 1
-    const state = makeState({ dailyTips: 30_000, dailyTipsStage1Claimed: false, dailyTipsStage2Claimed: false, gems: 20, elevatorLevel: 1 });
+    // stage2 = stage1 * 3 = 14142 * 3 = 42426 at elevatorLevel 1, cap 10
+    const state = makeState({ dailyTips: 43_000, dailyTipsStage1Claimed: false, dailyTipsStage2Claimed: false, gems: 20, elevatorLevel: 1 });
     const result = processCommand(state, { id: 'c1', type: 'claim_daily_reward', stage: 2, timestamp: 1000 } as Command, testConfig, 1000);
     expect(result.success).toBe(true);
     expect(result.state.gems).toBe(23); // +3
@@ -358,7 +359,7 @@ describe('claim_daily_reward', () => {
   });
 
   it('stage 2: fails when already claimed', () => {
-    const state = makeState({ dailyTips: 30_000, dailyTipsStage2Claimed: true, gems: 20, elevatorLevel: 1 });
+    const state = makeState({ dailyTips: 43_000, dailyTipsStage2Claimed: true, gems: 20, elevatorLevel: 1 });
     const result = processCommand(state, { id: 'c1', type: 'claim_daily_reward', stage: 2, timestamp: 1000 } as Command, testConfig, 1000);
     expect(result.success).toBe(false);
   });
@@ -370,18 +371,18 @@ describe('claim_daily_reward', () => {
   });
 
   it('stages are independent: stage 2 can be claimed without stage 1 being claimed', () => {
-    const state = makeState({ dailyTips: 30_000, dailyTipsStage1Claimed: false, dailyTipsStage2Claimed: false, gems: 20, elevatorLevel: 1 });
+    const state = makeState({ dailyTips: 43_000, dailyTipsStage1Claimed: false, dailyTipsStage2Claimed: false, gems: 20, elevatorLevel: 1 });
     const result = processCommand(state, { id: 'c1', type: 'claim_daily_reward', stage: 2, timestamp: 1000 } as Command, testConfig, 1000);
     expect(result.success).toBe(true);
     expect(result.state.dailyTipsStage1Claimed).toBe(false); // unchanged
     expect(result.state.dailyTipsStage2Claimed).toBe(true);
   });
 
-  it('target scales with elevatorLevel', () => {
-    // stage1 target at level 4 = round(10000 * sqrt(4)) = 20000
-    const state = makeState({ dailyTips: 19_999, dailyTipsStage1Claimed: false, gems: 20, elevatorLevel: 4 });
+  it('target scales with elevatorLevel and lobbyCapacity', () => {
+    // stage1 at level=4, cap=10 = round(10000 * sqrt(4*10/5)) = round(10000*√8) = 28284
+    const state = makeState({ dailyTips: 28_000, dailyTipsStage1Claimed: false, gems: 20, elevatorLevel: 4 });
     const result = processCommand(state, { id: 'c1', type: 'claim_daily_reward', stage: 1, timestamp: 1000 } as Command, testConfig, 1000);
-    expect(result.success).toBe(false); // just below stage1 target for level 4
+    expect(result.success).toBe(false); // just below stage1 target for level 4, cap 10
   });
 });
 
