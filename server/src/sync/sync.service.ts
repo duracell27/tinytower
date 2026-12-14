@@ -265,20 +265,6 @@ export class SyncService {
       gems: baseGems + xpResult.bonusGems,
     };
 
-    if (player.playerLevel < 30 && xpResult.playerLevel >= 30) {
-      await this.prisma.referral.updateMany({
-        where: { referredId: playerId, level30ReachedAt: null },
-        data: { level30ReachedAt: new Date() },
-      });
-    }
-
-    if (player.playerLevel < 10 && xpResult.playerLevel >= 10) {
-      await this.prisma.referral.updateMany({
-        where: { referredId: playerId, level10ReachedAt: null },
-        data: { level10ReachedAt: new Date() },
-      });
-    }
-
     // cityMarketingBonus / cityPrBonus are already computed above the command loop.
 
 
@@ -330,6 +316,23 @@ export class SyncService {
             gems: baseGems + xpResult.bonusGems,
           };
         }
+
+        // Mark referral milestones inside the transaction using the locked level as the "before"
+        // state so concurrent syncs that recompute xpResult don't miss a threshold crossing.
+        const levelBefore = locked?.playerLevel ?? player.playerLevel;
+        if (levelBefore < 30 && xpResult.playerLevel >= 30) {
+          await tx.referral.updateMany({
+            where: { referredId: playerId, level30ReachedAt: null },
+            data: { level30ReachedAt: new Date() },
+          });
+        }
+        if (levelBefore < 10 && xpResult.playerLevel >= 10) {
+          await tx.referral.updateMany({
+            where: { referredId: playerId, level10ReachedAt: null },
+            data: { level10ReachedAt: new Date() },
+          });
+        }
+
         // Daily login reward — re-read under the Player FOR UPDATE lock to deduplicate
         if (shouldCheckLoginReward) {
           const currentState = await tx.playerState.findUnique({

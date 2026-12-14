@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { REGISTERED_COINS, LEVEL10_GEMS, LEVEL30_GEMS, PURCHASE_BONUS_PERCENT, REFERRED_COINS_PER_LEVEL, REFERRED_GEMS_MIN } from './referral-constants';
+import { REGISTERED_COINS, LEVEL10_GEMS, LEVEL30_GEMS, PURCHASE_BONUS_GEMS_PER_DOLLAR, REFERRED_COINS_PER_LEVEL, REFERRED_GEMS_MIN } from './referral-constants';
 
 function generateReferralCode(): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -28,10 +28,15 @@ export class ReferralService {
         if (!existing) { referralCode = candidate; break; }
       }
       if (referralCode) {
-        await this.prisma.player.update({
-          where: { id: playerId },
-          data: { referralCode },
-        });
+        try {
+          await this.prisma.player.update({
+            where: { id: playerId },
+            data: { referralCode },
+          });
+        } catch (e: any) {
+          if (e?.code === 'P2002') referralCode = null;
+          else throw e;
+        }
       }
     }
 
@@ -182,7 +187,7 @@ export class ReferralService {
     });
     if (!referral) return;
 
-    const bonus = Math.floor(purchaseAmount * PURCHASE_BONUS_PERCENT);
+    const bonus = Math.floor(purchaseAmount * PURCHASE_BONUS_GEMS_PER_DOLLAR);
     if (bonus <= 0) return;
 
     await this.prisma.$transaction([

@@ -726,25 +726,32 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   })),
 
   enqueueReferralNotifications: (claims, bonuses) => set((cur) => {
+    const existingClaimKeys = new Set(
+      cur.pendingReferralNotifications
+        .filter((n): n is Extract<ReferralNotification, { type: 'claim' }> => n.type === 'claim')
+        .map((n) => `${n.referralId}:${n.milestone}`),
+    );
     const newNotifs: ReferralNotification[] = [
-      ...claims.map((c): ReferralNotification => {
-        if (c.milestone === 'registered') {
+      ...claims
+        .filter((c) => !existingClaimKeys.has(`${c.id}:${c.milestone}`))
+        .map((c): ReferralNotification => {
+          if (c.milestone === 'registered') {
+            return {
+              type: 'claim',
+              referralId: c.id,
+              referredName: c.referredName,
+              milestone: 'registered',
+              coins: c.coins ?? 0,
+            };
+          }
           return {
             type: 'claim',
             referralId: c.id,
             referredName: c.referredName,
-            milestone: 'registered',
-            coins: c.coins ?? 0,
+            milestone: c.milestone as 'level10' | 'level30',
+            gems: c.gems ?? 0,
           };
-        }
-        return {
-          type: 'claim',
-          referralId: c.id,
-          referredName: c.referredName,
-          milestone: c.milestone as 'level10' | 'level30',
-          gems: c.gems ?? 0,
-        };
-      }),
+        }),
     ];
     if (bonuses.length > 0) {
       const names = bonuses.map((b) => b.referredName);

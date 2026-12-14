@@ -115,7 +115,10 @@ function ReferralCard({ entry }: { entry: ReferralEntry }) {
           <Image source={ICON_GEM_BONUS} style={styles.milestoneIcon} contentFit="contain" />
           <LocaleText style={styles.milestoneLabel}>{t('referrals.purchaseBonus')}</LocaleText>
           <View style={{ flex: 1 }} />
-          <LocaleText style={styles.milestoneEarned}>+{entry.gemBonusEarned} 💎</LocaleText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <LocaleText style={styles.milestoneEarned}>+{entry.gemBonusEarned}</LocaleText>
+            <Image source={require('../../assets/img/diamond.png')} style={styles.diamondIcon} contentFit="contain" />
+          </View>
         </View>
       )}
     </View>
