@@ -21,7 +21,12 @@ All notable changes to Vibe Tower are documented here.
 
 ## [Unreleased]
 
+---
+
+## [1.2.0] - build 9 - 2026-12
+
 ### Added
+- Businessman tasks: periodic objectives from the businessman NPC with rewards
 - Lobby: lifter card appears when lobby is empty — one tap fills + delivers all guests 5 rounds in a row for `(fillCost + 1) × 5` gems; shows aggregated DeliverAll summary modal at the end
 - i18n keys `game.registerBannerPrefix` / `game.registerBannerSuffix` (EN + UK) — banner now translatable with gem icon embedded between parts
 - i18n `achievement.actionLabel.*` keys (EN + UK) for all 6 achievement categories — popup now shows e.g. "20 floors built" / "20 поверхів збудовано" instead of "20 actions"
